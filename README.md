@@ -102,6 +102,8 @@ godot --path prototypes/earth-godot -- --quality=high --bench --uncapped --quit
 godot --path prototypes/earth-godot -- --quality=mid --shot=/tmp/earth.png
 ```
 
+匯出 Windows 版（需先在 Godot 安裝匯出範本）：`godot --headless --path prototypes/earth-godot --export-release "Windows Desktop" 輸出路徑/earth-godot.exe`，再把 `prototypes/assets` 複製到執行檔旁邊。
+
 注意：Godot 版要用預設的 Forward+ 繪圖模式。改用相容模式（`--rendering-driver opengl3`）時，Godot 對顏色的處理方式不同，畫面會偏暗。
 
 ### 量測方式
@@ -119,7 +121,7 @@ godot --path prototypes/earth-godot -- --quality=mid --shot=/tmp/earth.png
 | 本機跑得順不順 | **尚未量測**，要在 Mac mini 上執行 |
 | 鏡頭切換是否順暢 | 穿雲轉場兩版都已做，順暢度要在本機看 |
 | 開發與檢查是否順手 | 兩版都能自動截圖；程式量相近（Godot 版約 590 行，網頁版約 430 行，都含著色程式） |
-| Windows 版能否產出 | **尚未驗證** |
+| Windows 版能否產出 | Godot 版已在 Linux 上匯出 Windows 執行檔（約 105 MB，貼圖另放在執行檔旁的 `assets/`），**尚未在 Windows 上執行過**；網頁版尚未包成桌面程式 |
 
 ### 素材來源
 
