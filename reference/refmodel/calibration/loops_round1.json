@@ -2,76 +2,281 @@
   "note": "五個迴路的第一輪校準紀錄（2026-12-25）。依資料來源順序：政府統計（A）、學術研究與國際機構（B）、新聞媒體（C）、設計假設（D）。全部是提案，未經核定。loop_gain_per_year 是「1 單位變動繞一圈、以一年計後剩下多少」，為無單位的比值；null 表示圈上有連結查不到來源，無法估計。",
   "retrieved": "2026-12-25",
   "sources": {
-    "cbo_wp_2019_01": {"tier": "A", "title": "CBO Working Paper 2019-01, The Effect of Government Debt on Interest Rates", "url": "https://www.cbo.gov/publication/55018"},
-    "cbo_wp_2024_05": {"tier": "A", "title": "CBO Working Paper 2024-05, Revisiting the Relationship Between Debt and Long-Term Interest Rates", "url": "https://www.cbo.gov/publication/60314"},
-    "cbo_outlook_2026": {"tier": "A", "title": "CBO, The Budget and Economic Outlook: 2026 to 2036", "url": "https://www.cbo.gov/publication/61882"},
-    "ey_budget_115_report": {"tier": "A", "title": "行政院 115 年度中央政府總預算案報告（115 年 4 月 21 日）", "url": "https://www.ey.gov.tw/File/BF935B6A7ED92B20/834c6fb7-c564-4a63-b2cd-be5101054744?A=C"},
-    "dgbas_budget_115_brief": {"tier": "A", "title": "行政院主計總處 115 年度中央政府總預算案簡報（114 年 8 月 21 日）", "url": "https://www.ey.gov.tw/File/142316731944A0D4?A=C"},
-    "moi_births_113": {"tier": "A", "title": "內政部統計：出生數、出生率及總生育率（113 年）", "url": "https://ws.moi.gov.tw/Download.ashx?u=LzAwMS9VcGxvYWQvNDAwL3JlbGZpbGUvMC8yMjc1OC83M2RiZGVkOC02ZTgwLTQ2YTUtYWRhYi02YTRkYTU4MmJjNmUucGRm&n=MS00LnBkZg%3D%3D&icon=.pdf"},
-    "ndc_projection_2024": {"tier": "A", "title": "國發會發布「中華民國人口推估（2024 年至 2070 年）」", "url": "https://www.ndc.gov.tw/nc_27_38548"},
-    "moea_emission_factor_114": {"tier": "A", "title": "經濟部能源署公布 114 年度電力排碳係數", "url": "https://www.moea.gov.tw/MNS/populace/news/News.aspx?kind=1&menu_id=40&news_id=122891"},
-    "moea_summer_use_2024": {"tier": "A", "title": "經濟部新聞（2024-05-31）：家庭夏月與非夏月用電量", "url": "https://www.moea.gov.tw/Mns/populace/news/News.aspx?kind=1&menu_id=40&news_id=114974"},
-    "ipcc_ar6_wg1_spm": {"tier": "B", "title": "IPCC AR6 WG1 Summary for Policymakers, D.1.1", "url": "https://www.ipcc.ch/report/ar6/wg1/chapter/summary-for-policymakers/"},
-    "imf_wp_15_130": {"tier": "B", "title": "Adler, Lisack and Mano (2015), IMF Working Paper 15/130, Unveiling the Effects of Foreign Exchange Intervention: A Panel Approach", "url": "https://www.imf.org/en/publications/wp/issues/2016/12/31/unveiling-the-effects-of-foreign-exchange-intervention-a-panel-approach-43019"},
-    "usgs_mcs_2024_li": {"tier": "A", "title": "USGS Mineral Commodity Summaries 2024, Lithium", "url": "https://pubs.usgs.gov/periodicals/mcs2024/mcs2024-lithium.pdf"},
-    "usgs_mcs_2025_li": {"tier": "A", "title": "USGS Mineral Commodity Summaries 2025, Lithium", "url": "https://pubs.usgs.gov/periodicals/mcs2025/mcs2025-lithium.pdf"},
-    "usgs_mcs_2026_li": {"tier": "A", "title": "USGS Mineral Commodity Summaries 2026, Lithium", "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lithium.pdf"}
+    "cbo_wp_2019_01": {
+      "tier": "A",
+      "title": "CBO Working Paper 2019-01, The Effect of Government Debt on Interest Rates",
+      "url": "https://www.cbo.gov/publication/55018"
+    },
+    "cbo_wp_2024_05": {
+      "tier": "A",
+      "title": "CBO Working Paper 2024-05, Revisiting the Relationship Between Debt and Long-Term Interest Rates",
+      "url": "https://www.cbo.gov/publication/60314"
+    },
+    "cbo_outlook_2026": {
+      "tier": "A",
+      "title": "CBO, The Budget and Economic Outlook: 2026 to 2036",
+      "url": "https://www.cbo.gov/publication/61882"
+    },
+    "ey_budget_115_report": {
+      "tier": "A",
+      "title": "行政院 115 年度中央政府總預算案報告（115 年 4 月 21 日）",
+      "url": "https://www.ey.gov.tw/File/BF935B6A7ED92B20/834c6fb7-c564-4a63-b2cd-be5101054744?A=C"
+    },
+    "dgbas_budget_115_brief": {
+      "tier": "A",
+      "title": "行政院主計總處 115 年度中央政府總預算案簡報（114 年 8 月 21 日）",
+      "url": "https://www.ey.gov.tw/File/142316731944A0D4?A=C"
+    },
+    "moi_births_113": {
+      "tier": "A",
+      "title": "內政部統計：出生數、出生率及總生育率（113 年）",
+      "url": "https://ws.moi.gov.tw/Download.ashx?u=LzAwMS9VcGxvYWQvNDAwL3JlbGZpbGUvMC8yMjc1OC83M2RiZGVkOC02ZTgwLTQ2YTUtYWRhYi02YTRkYTU4MmJjNmUucGRm&n=MS00LnBkZg%3D%3D&icon=.pdf"
+    },
+    "ndc_projection_2024": {
+      "tier": "A",
+      "title": "國發會發布「中華民國人口推估（2024 年至 2070 年）」",
+      "url": "https://www.ndc.gov.tw/nc_27_38548"
+    },
+    "moea_emission_factor_114": {
+      "tier": "A",
+      "title": "經濟部能源署公布 114 年度電力排碳係數",
+      "url": "https://www.moea.gov.tw/MNS/populace/news/News.aspx?kind=1&menu_id=40&news_id=122891"
+    },
+    "moea_summer_use_2024": {
+      "tier": "A",
+      "title": "經濟部新聞（2024-05-31）：家庭夏月與非夏月用電量",
+      "url": "https://www.moea.gov.tw/Mns/populace/news/News.aspx?kind=1&menu_id=40&news_id=114974"
+    },
+    "ipcc_ar6_wg1_spm": {
+      "tier": "B",
+      "title": "IPCC AR6 WG1 Summary for Policymakers, D.1.1",
+      "url": "https://www.ipcc.ch/report/ar6/wg1/chapter/summary-for-policymakers/"
+    },
+    "imf_wp_15_130": {
+      "tier": "B",
+      "title": "Adler, Lisack and Mano (2015), IMF Working Paper 15/130, Unveiling the Effects of Foreign Exchange Intervention: A Panel Approach",
+      "url": "https://www.imf.org/en/publications/wp/issues/2016/12/31/unveiling-the-effects-of-foreign-exchange-intervention-a-panel-approach-43019"
+    },
+    "usgs_mcs_2024_li": {
+      "tier": "A",
+      "title": "USGS Mineral Commodity Summaries 2024, Lithium",
+      "url": "https://pubs.usgs.gov/periodicals/mcs2024/mcs2024-lithium.pdf"
+    },
+    "usgs_mcs_2025_li": {
+      "tier": "A",
+      "title": "USGS Mineral Commodity Summaries 2025, Lithium",
+      "url": "https://pubs.usgs.gov/periodicals/mcs2025/mcs2025-lithium.pdf"
+    },
+    "usgs_mcs_2026_li": {
+      "tier": "A",
+      "title": "USGS Mineral Commodity Summaries 2026, Lithium",
+      "url": "https://pubs.usgs.gov/periodicals/mcs2026/mcs2026-lithium.pdf"
+    }
   },
   "loops": [
     {
-      "id": "l_16", "name": "債務與利率",
+      "id": "l_16",
+      "name": "債務與利率",
       "links": [
-        {"edges": ["g_fiscal_02_1", "g_loop_16_1"], "what": "債務 → 利息支出 → 債務", "estimate": "每年約等於債務的平均利率。美國 2026 年：債務占 GDP 101%，淨利息約占 GDP 3.2%，平均利率約 3.2%", "value_per_year": [0.032, 0.032], "tier": "A", "sources": ["cbo_outlook_2026"], "note": "淨利息 3.2% 是由赤字 5.8% 減基本赤字 2.6% 推得，非原文直接數字。台灣：115 年底債務占前三年度 GDP 平均 26.4%（另一份文件為 26.5%），債務付息金額未查到。"},
-        {"edges": ["g_fiscal_03_1", "g_loop_16_2"], "what": "債務 → 借貸成本上升 → 債務", "estimate": "債務占 GDP 每增加 1 個百分點，長期利率上升 2 到 3 個基點（2024 年更新為 2.0 個基點）。以債務占 GDP 101% 換算，每年約 2% 到 3%", "value_per_year": [0.020, 0.030], "tier": "A", "sources": ["cbo_wp_2019_01", "cbo_wp_2024_05"], "note": "這是平時的線性關係。越過市場容忍門檻後的急升沒有查到可用的估計，仍為設計假設。換算與債務規模成正比，債務占 GDP 26% 時約 0.5% 到 0.8%。"}
+        {
+          "edges": [
+            "g_fiscal_02_1",
+            "g_loop_16_1"
+          ],
+          "what": "債務 → 利息支出 → 債務",
+          "estimate": "每年約等於債務的平均利率。美國 2026 年：債務占 GDP 101%，淨利息約占 GDP 3.2%，平均利率約 3.2%",
+          "value_per_year": [
+            0.032,
+            0.032
+          ],
+          "tier": "A",
+          "sources": [
+            "cbo_outlook_2026"
+          ],
+          "note": "淨利息 3.2% 是由赤字 5.8% 減基本赤字 2.6% 推得，非原文直接數字。台灣：115 年底債務占前三年度 GDP 平均 26.4%（另一份文件為 26.5%），債務付息金額未查到。"
+        },
+        {
+          "edges": [
+            "g_fiscal_03_1",
+            "g_loop_16_2"
+          ],
+          "what": "債務 → 借貸成本上升 → 債務",
+          "estimate": "債務占 GDP 每增加 1 個百分點，長期利率上升 2 到 3 個基點（2024 年更新為 2.0 個基點）。以債務占 GDP 101% 換算，每年約 2% 到 3%",
+          "value_per_year": [
+            0.02,
+            0.03
+          ],
+          "tier": "A",
+          "sources": [
+            "cbo_wp_2019_01",
+            "cbo_wp_2024_05"
+          ],
+          "note": "這是平時的線性關係。越過市場容忍門檻後的急升沒有查到可用的估計，仍為設計假設。換算與債務規模成正比，債務占 GDP 26% 時約 0.5% 到 0.8%。"
+        }
       ],
-      "loop_gain_per_year": [0.052, 0.062],
+      "loop_gain_per_year": [
+        0.052,
+        0.062
+      ],
       "default_trial": "0.48%（0.06% 到 2.1%）",
       "finding": "有來源的估計約為預設試算中位數的十倍。以占 GDP 比率衡量時，還要扣掉名目經濟成長率：成長率高於利率時債務比會自行下降，台灣 115 年底債務比預估較前一年減少 1 個百分點。",
-      "missing": ["台灣債務付息金額", "門檻之後的利率急升幅度", "利率與成長率差距的各國數列"]
+      "missing": [
+        "台灣債務付息金額",
+        "門檻之後的利率急升幅度",
+        "利率與成長率差距的各國數列"
+      ]
     },
     {
-      "id": "l_14", "name": "低生育陷阱",
+      "id": "l_14",
+      "name": "低生育陷阱",
       "links": [
-        {"edges": ["g_population_01_1"], "what": "生育率 → 年齡結構", "estimate": "台灣 113 年總生育率 0.89 人、生母平均年齡 32.52 歲。以替代水準 2.1 換算，每一代的人數約為上一代的 42%，一代約 32.5 年。國發會中推估：總人口由 2024 年 2,340 萬人降至 2070 年 1,497 萬人", "tier": "A", "sources": ["moi_births_113", "ndc_projection_2024"], "note": "替代水準 2.1 與 42% 的換算依一般人口學慣例，是本紀錄的計算，不是來源原文。"},
-        {"edges": ["g_loop_14_1"], "what": "年齡結構 → 生育率", "estimate": "未查到可用的量化依據", "tier": "D", "sources": [], "note": "低生育陷阱假說（Lutz、Skirbekk 與 Testa，2006，依記憶列出，需驗證）學界仍有爭議。"}
+        {
+          "edges": [
+            "g_population_01_1"
+          ],
+          "what": "生育率 → 年齡結構",
+          "estimate": "台灣 113 年總生育率 0.89 人、生母平均年齡 32.52 歲。以替代水準 2.1 換算，每一代的人數約為上一代的 42%，一代約 32.5 年。國發會中推估：總人口由 2024 年 2,340 萬人降至 2070 年 1,497 萬人",
+          "tier": "A",
+          "sources": [
+            "moi_births_113",
+            "ndc_projection_2024"
+          ],
+          "note": "替代水準 2.1 與 42% 的換算依一般人口學慣例，是本紀錄的計算，不是來源原文。"
+        },
+        {
+          "edges": [
+            "g_loop_14_1"
+          ],
+          "what": "年齡結構 → 生育率",
+          "estimate": "低生育陷阱假說提出人口、社會、經濟三個機制，支持方向，但沒有彈性數值",
+          "tier": "D",
+          "sources": [],
+          "note": "Lutz、Skirbekk 與 Testa（2006）；書目與摘要由世界系統模型工作串核對（資料 0.3.3-draft 的 model/literature.json），本紀錄未另行開啟原文。等級維持 D。"
+        }
       ],
       "loop_gain_per_year": null,
       "default_trial": "0.40%（0.12% 到 2.2%）",
       "finding": "可以確定的是延遲：一圈至少一代，約 32.5 年，也就是 130 季，遠長於預設「數年」等級的 8 到 24 季。出生數下降有一大部分來自母親人數減少的慣性，不需要回饋就會發生。",
-      "missing": ["年齡結構或扶養負擔對生育率影響的估計", "育齡婦女人數的推估數列"]
+      "missing": [
+        "年齡結構或扶養負擔對生育率影響的估計",
+        "育齡婦女人數的推估數列"
+      ]
     },
     {
-      "id": "l_07", "name": "氣候與用電",
+      "id": "l_07",
+      "name": "氣候與用電",
       "links": [
-        {"edges": ["g_climate_01_1"], "what": "排放 → 升溫", "estimate": "每累積排放 1000 GtCO2，全球地表溫度上升 0.45°C（可能範圍 0.27 到 0.63°C）", "tier": "B", "sources": ["ipcc_ar6_wg1_spm"]},
-        {"edges": ["g_loop_07_1"], "what": "用電 → 排放", "estimate": "台灣 114 年度電力排碳係數 0.467 公斤 CO2e/度，較 113 年度下降 1.5%", "tier": "A", "sources": ["moea_emission_factor_114"]},
-        {"edges": ["g_climate_03_1", "g_climate_04_1"], "what": "升溫 → 用電", "estimate": "台灣家庭夏月每月用電 413 度，非夏月 301 度，約多四成。每升高 1°C 的用電增量未查到官方數字", "tier": "A", "sources": ["moea_summer_use_2024"]}
+        {
+          "edges": [
+            "g_climate_01_1"
+          ],
+          "what": "排放 → 升溫",
+          "estimate": "每累積排放 1000 GtCO2，全球地表溫度上升 0.45°C（可能範圍 0.27 到 0.63°C）",
+          "tier": "B",
+          "sources": [
+            "ipcc_ar6_wg1_spm"
+          ]
+        },
+        {
+          "edges": [
+            "g_loop_07_1"
+          ],
+          "what": "用電 → 排放",
+          "estimate": "台灣 114 年度電力排碳係數 0.467 公斤 CO2e/度，較 113 年度下降 1.5%",
+          "tier": "A",
+          "sources": [
+            "moea_emission_factor_114"
+          ]
+        },
+        {
+          "edges": [
+            "g_climate_03_1",
+            "g_climate_04_1"
+          ],
+          "what": "升溫 → 用電",
+          "estimate": "台灣家庭夏月每月用電 413 度，非夏月 301 度，約多四成。每升高 1°C 的用電增量未查到官方數字",
+          "tier": "A",
+          "sources": [
+            "moea_summer_use_2024"
+          ]
+        }
       ],
-      "loop_gain_per_year": [0.0, 0.0001],
+      "loop_gain_per_year": [
+        0.0,
+        0.0001
+      ],
       "default_trial": "0.01%（不到 0.01% 到 0.06%）",
       "finding": "要讓這個迴路一年留下 1% 的力道，升溫 1°C 必須使年排放增加約 22 GtCO2，相當於 1850 到 2019 年全球累積排放 2390 GtCO2 的近百分之一。單一國家的冷氣用電遠低於這個量級，所以在遊戲的時間尺度內，它實際上是單向傳導（升溫使用電上升），不是會自我放大的迴路。上限 0.01% 是本紀錄依此量級所作的推估，不是來源數字。",
-      "missing": ["每升高 1°C 的尖峰負載與用電增量（台電或能源署）", "各國用電與排放量"]
+      "missing": [
+        "每升高 1°C 的尖峰負載與用電增量（台電或能源署）",
+        "各國用電與排放量"
+      ]
     },
     {
-      "id": "l_17", "name": "資金外流與匯率",
+      "id": "l_17",
+      "name": "資金外流與匯率",
       "links": [
-        {"edges": ["g_finance_02_3"], "what": "資本流動 → 匯率", "estimate": "買入相當於 GDP 1 個百分點的外匯，名目匯率貶值 1.7% 到 2.0%，實質匯率貶值 1.4% 到 1.7%，效果相當持久", "tier": "B", "sources": ["imf_wp_15_130"], "note": "原研究量的是央行干預，這裡當成同等規模資金流動對匯率的影響，是本紀錄的引申。"},
-        {"edges": ["g_loop_17_1"], "what": "匯率 → 資本流動", "estimate": "未查到可用的量化依據", "tier": "D", "sources": []}
+        {
+          "edges": [
+            "g_finance_02_3"
+          ],
+          "what": "資本流動 → 匯率",
+          "estimate": "買入相當於 GDP 1 個百分點的外匯，名目匯率貶值 1.7% 到 2.0%，實質匯率貶值 1.4% 到 1.7%，效果相當持久",
+          "tier": "B",
+          "sources": [
+            "imf_wp_15_130"
+          ],
+          "note": "原研究量的是央行干預，這裡當成同等規模資金流動對匯率的影響，是本紀錄的引申。"
+        },
+        {
+          "edges": [
+            "g_loop_17_1"
+          ],
+          "what": "匯率 → 資本流動",
+          "estimate": "有文獻支持方向，並有以美元計的資產報酬對匯率的倍數（債券：印尼 1.44、韓國 1.24、墨西哥 1.97）；資金流量對匯率的彈性沒有查到",
+          "tier": "D",
+          "sources": [],
+          "note": "國際清算銀行 Hofmann、Shim 與 Shin（2019）；Patelli、Shek 與 Shim（2023）；書目由世界系統模型工作串核對（資料 0.3.3-draft 的 model/literature.json），本紀錄未另行開啟原文。倍數是資產報酬不是資金流量。等級維持 D。"
+        }
       ],
       "loop_gain_per_year": null,
       "default_trial": "1.1%（0.19% 到 5.8%）",
       "finding": "依已查到的一半推算：每貶值 1% 若再引發相當於 GDP 0.5% 到 0.6% 的資金外流，這個迴路就會自我放大。實際數值需要用中央銀行的國際收支與匯率數列估計。",
-      "missing": ["貶值對後續資金外流的影響（中央銀行國際收支金融帳與匯率的時間序列）"]
+      "missing": [
+        "貶值對後續資金外流的影響（中央銀行國際收支金融帳與匯率的時間序列）"
+      ]
     },
     {
-      "id": "l_09", "name": "稀缺誘發供給",
+      "id": "l_09",
+      "name": "稀缺誘發供給",
       "links": [
-        {"edges": ["g_resources_03_1", "g_resources_03_3"], "what": "價格 → 產能 → 價格", "estimate": "鋰：碳酸鋰年均價（實質，美元/公噸）2021 年 11,700、2022 年 63,700、2023 年 39,000、2024 年 11,800、2025 年估計 9,000。世界礦產量（不含美國，公噸鋰含量）2022 年 146,000、2023 年 204,000、2024 年 222,000、2025 年估計 290,000。2024 年起因低價出現減產與擴產計畫延後", "tier": "A", "sources": ["usgs_mcs_2026_li", "usgs_mcs_2025_li", "usgs_mcs_2024_li"], "note": "同期世界消費量由 2022 年 142,000 公噸增至 2025 年估計 263,000 公噸，產量增加不全是對價格的反應。只有鋰一種礦物、一次循環。"}
+        {
+          "edges": [
+            "g_resources_03_1",
+            "g_resources_03_3"
+          ],
+          "what": "價格 → 產能 → 價格",
+          "estimate": "鋰：碳酸鋰年均價（實質，美元/公噸）2021 年 11,700、2022 年 63,700、2023 年 39,000、2024 年 11,800、2025 年估計 9,000。世界礦產量（不含美國，公噸鋰含量）2022 年 146,000、2023 年 204,000、2024 年 222,000、2025 年估計 290,000。2024 年起因低價出現減產與擴產計畫延後",
+          "tier": "A",
+          "sources": [
+            "usgs_mcs_2026_li",
+            "usgs_mcs_2025_li",
+            "usgs_mcs_2024_li"
+          ],
+          "note": "同期世界消費量由 2022 年 142,000 公噸增至 2025 年估計 263,000 公噸，產量增加不全是對價格的反應。只有鋰一種礦物、一次循環。"
+        }
       ],
-      "loop_gain_per_year": [0.33, 0.5],
+      "loop_gain_per_year": [
+        0.33,
+        0.5
+      ],
       "default_trial": "0.64%（0.29% 到 1.2%）",
       "finding": "價格在一年內漲為 5.4 倍，之後三年產量倍增，價格跌回並低於起點約兩成。也就是一次循環（約二到三年）內漲幅被完全抵銷還多一些，換算每年約三分之一到二分之一，比預設試算強約五十倍以上，而且有過度修正，會形成振盪。",
-      "missing": ["其他礦物的循環（鎳、鈷、稀土）", "把需求成長分離後的供給彈性", "回收與替代能力的反應"]
+      "missing": [
+        "其他礦物的循環（鎳、鈷、稀土）",
+        "把需求成長分離後的供給彈性",
+        "回收與替代能力的反應"
+      ]
     }
   ]
 }
