@@ -165,28 +165,74 @@ class World(Universe):
 
     # ------------------------------------------------------------------ 事件
     def _setup_events(self):
-        d, rng = DEFAULTS["events"], self.rng
-        self.protos = []
-        for p in EVENTS["prototypes"]:
-            shocks = [s for s in p["shocks"] if s["var"] in self.cat.var]
-            trig = p.get("trigger") if p.get("trigger") and p["trigger"]["var"] in self.cat.var else None
-            if shocks:
-                self.protos.append({**p, "shocks": shocks, "trigger": trig, "rate": _draw(rng, d["base_rate_per_quarter"], log=True)})
-            self.event_count[p["id"]] = 0
-        self.persist = _draw(rng, d["persistence"])
-        self.offset = {self.cat.root(s["var"]): None for p in self.protos for s in p["shocks"]}
-        for vid in self.offset:
-            self.offset[vid] = np.zeros_like(self.x[vid])
+        """事件原型優先讀資料裡的 where、trigger、trigger_conditions、shocks；資料沒有時才用暫定設定檔。"""
+        d, rng, cat, n = DEFAULTS["events"], self.rng, self.cat, self.n
+        source = [p for p in cat.prototypes if p.get("where")]
+        self.events_from_data = bool(source)
+        source = source or EVENTS["prototypes"]
 
-    def _in_frame(self, vid: str, where: str):
-        """把觸發變數的值換算到事件發生的位置上。"""
-        arr, n = self.x[self.cat.root(vid)].mean(axis=0), self.n
+        def clean(end):
+            if not end or end.get("var") not in cat.var:
+                return None
+            vid = cat.root(end["var"])
+            v = cat.var[vid]
+            default = "self" if v.get("scope", "country") != "pair" else (
+                "self_to_other" if v.get("pair_direction") == "directed" else "pair")
+            sign = end.get("direction")
+            # 方向沒有定論的（資料寫 null），每個國家各抽一次
+            sign = rng.choice([-1.0, 1.0], size=n) if sign is None else np.full(n, float(sign))
+            comps = cat.comps(vid)
+            return {"var": vid, "who": end.get("who") or default, "sign": sign,
+                    "comp": comps.index(end["component"]) if end.get("component") in comps else None}
+
+        self.protos = []
+        for p in source:
+            item = {"id": p["id"], "where": p["where"], "trigger": clean(p.get("trigger")),
+                    "conditions": [c for c in map(clean, p.get("trigger_conditions") or []) if c],
+                    "shocks": [c for c in map(clean, p.get("shocks") or []) if c],
+                    "flip": bool(p.get("forces_policy_change")),
+                    "rate": _draw(rng, d["base_rate_per_quarter"], log=True)}
+            self.event_count[p["id"]] = 0
+            if item["shocks"] or item["flip"]:
+                self.protos.append(item)
+        self.persist = _draw(rng, d["persistence"])
+        self.offset = {s["var"]: np.zeros_like(self.x[s["var"]]) for p in self.protos for s in p["shocks"]}
+
+    def _lean(self, end: dict, where: str) -> np.ndarray:
+        """端點的值偏向觸發方向多少，換算到事件發生的位置：世界 (1,)、每國 (n,)、每對國家 (n,n)。"""
+        n, x = self.n, self.x[end["var"]]
+        arr = x.mean(axis=0) if end["comp"] is None else x[end["comp"]]
         if arr.ndim == 0:
-            return arr
-        if arr.ndim == 2:
-            masked = np.where(self.off_diag, arr, 0.0)
-            return masked if where == "pair" else masked.max(axis=1) if where == "country" else masked.max()
-        return arr[:, None] if where == "pair" else arr if where == "country" else arr.max()
+            val = np.full((n, n), float(arr))
+        elif arr.ndim == 1:
+            val = np.broadcast_to(arr[None, :] if end["who"] == "other" else arr[:, None], (n, n))
+        else:
+            val = arr.T if end["who"] == "other_to_self" else arr
+        lean = np.where(self.off_diag, end["sign"][:, None] * (val - 0.5), -np.inf)
+        return lean if where == "pair" else lean.max(axis=1) if where == "country" else lean.max().reshape(1)
+
+    def _spread(self, hit: np.ndarray, end: dict):
+        """把發生位置上的衝擊量分配到受影響的變數上（多個來源時取影響最大的一個）。"""
+        n = self.n
+        m = np.full((n, n), hit[0]) if hit.size == 1 else np.broadcast_to(hit[:, None], (n, n)) if hit.ndim == 1 else hit
+        m = np.where(self.off_diag, m * end["sign"][:, None], 0.0)
+
+        def strongest(a, axis):
+            if axis is None:
+                return a.flat[np.abs(a).argmax()]
+            pick = np.abs(a).argmax(axis=axis)
+            return np.take_along_axis(a, np.expand_dims(pick, axis), axis).squeeze(axis)
+
+        ndim = self.x[end["var"]].ndim - 1  # 0 世界、1 每國、2 每對國家
+        if ndim == 0:
+            return strongest(m, None)
+        if ndim == 1:
+            return strongest(m, 0 if end["who"] == "other" else 1)
+        if end["who"] == "other_to_self":
+            return m.T
+        if end["who"] in SYMMETRIC_WHO or self.cat.var[end["var"]].get("pair_direction") != "directed":
+            return np.where(np.abs(m) >= np.abs(m.T), m, m.T)
+        return m
 
     def _events(self):
         d, rng, n = DEFAULTS["events"], self.rng, self.n
@@ -199,8 +245,9 @@ class World(Universe):
             # 發生率以「每國每季」計；每對國家的事件平均分給各個對象，國家多時事件才不會暴增
             hazard = np.full(shape, p["rate"] / (max(n - 1, 1) if p["where"] == "pair" else 1))
             if p["trigger"]:
-                lean = p["trigger"]["direction"] * (self._in_frame(p["trigger"]["var"], p["where"]) - 0.5)
-                hazard = hazard * (1 + d["trigger_boost"] * np.maximum(0.0, lean) * 2)
+                hazard = hazard * (1 + d["trigger_boost"] * 2 * np.maximum(0.0, self._lean(p["trigger"], p["where"])))
+            for cond in p["conditions"]:                    # 其他條件的影響較小
+                hazard = hazard * (1 + 0.5 * d["trigger_boost"] * 2 * np.maximum(0.0, self._lean(cond, p["where"])))
             fire = chance < hazard
             if p["where"] == "pair":
                 fire &= self.off_diag
@@ -209,19 +256,20 @@ class World(Universe):
             self.event_count[p["id"]] += int(fire.sum())
             hit = np.where(fire, size, 0.0)
             for s in p["shocks"]:
-                vid = self.cat.root(s["var"])
-                ndim = self.x[vid].ndim - 1  # 0 世界、1 每國、2 每對國家
-                if ndim == 0:
-                    amount = hit.max()
-                elif ndim == 1:
-                    amount = hit if hit.ndim == 1 and hit.size == n else hit.max(axis=0) if hit.ndim == 2 else np.full(n, hit.max())
-                else:
-                    amount = hit if hit.ndim == 2 else hit[:, None] * self.off_diag if hit.size == n else np.full((n, n), hit.max()) * self.off_diag
-                amount = s["direction"] * amount
-                if self.cat.var[vid].get("kind") == "stock":   # 存量：一次性的損失或增加
-                    self.x[vid] = np.clip(self.x[vid] + amount, 0, 1)
-                else:                                          # 其他：逐季消退的推力
-                    self.offset[vid] = self.offset[vid] + 2 * amount
+                amount = self._spread(hit, s)
+                rows = slice(None) if s["comp"] is None else [s["comp"]]
+                if self.cat.var[s["var"]].get("kind") == "stock":   # 存量：一次性的損失或增加
+                    self.x[s["var"]][rows] = np.clip(self.x[s["var"]][rows] + amount, 0, 1)
+                else:                                               # 其他：逐季消退的推力
+                    self.offset[s["var"]][rows] += 2 * amount
+            if p["flip"] and self.use_decisions and self.levers_c and p["where"] == "country":
+                # 民意翻轉：把這個國家偏離原本立場最遠的槓桿強制反向
+                for i in np.flatnonzero(fire):
+                    drift = {v: (self.stance[v] - self.x0[v])[self._lever_rows(v)][..., i].mean() for v in self.levers_c}
+                    v = max(drift, key=lambda k: abs(drift[k]))
+                    r = self._lever_rows(v)
+                    self.stance[v][r, i] = np.clip(2 * self.x0[v][r, i] - self.stance[v][r, i], 0, 1)
+                    self.moves += 1
         if self.use_events:
             self.extra = self.offset
 
@@ -281,6 +329,7 @@ def compare(root: Path, countries: int, quarters: int, universes: int, seed: int
         for _ in range(quarters):
             probe.step()
         entry["one_universe"] = {"events_fired": dict(probe.event_count) if ev else {}, "lever_moves": probe.moves,
+                                 "event_mapping": "資料" if probe.events_from_data else "暫定設定檔",
                                  "levers": len(probe.levers_c) + len(probe.levers_p), "goals": len(probe.goals_c) + bool(probe.goal_p)}
         out["configs"][name] = entry
     return out

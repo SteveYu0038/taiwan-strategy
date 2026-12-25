@@ -52,6 +52,7 @@ class Catalog:
                 self.canon[b] = a
         self.ids = sorted({self.root(vid) for vid in self.var})
         self.edges = _load(root / "model/edges.json")
+        self.prototypes = _load(root / "model/event_prototypes.json")
         self.edge_by_id = {e["id"]: e for e in self.edges}
         self.skipped: list[str] = []
 
