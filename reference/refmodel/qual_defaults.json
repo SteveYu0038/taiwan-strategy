@@ -1,0 +1,18 @@
+{
+  "note": "等級對應預設範圍（提案，證據等級 D，尚未核定）。只供「分級可運轉」的試跑使用：資料只有方向與等級時，每一局在這些範圍內抽選數值。所有指標都用 0 到 1 的刻度，0.5 是基準。",
+  "gain": {
+    "by_strength": { "weak": [0.05, 0.2], "medium": [0.2, 0.5], "strong": [0.5, 1.0] },
+    "unknown_strength_by_dispute": { "low": [0.2, 0.6], "medium": [0.1, 0.7], "high": [0.05, 1.0], "null": [0.05, 1.0] },
+    "evidence_D": [0.02, 1.0]
+  },
+  "delay_quarters": { "same_quarter": [0, 0], "quarters": [2, 6], "years": [8, 24] },
+  "threshold": { "above": [0.55, 0.8], "below": [0.2, 0.45], "hysteresis_band": [0.05, 0.15] },
+  "moderator_strength": [0.5, 1.0],
+  "depreciating": { "half": [0.5, 2.0], "recover": [0.02, 0.1] },
+  "stock_rate_by_tier": { "fast": 0.2, "mid": 0.1, "slow": 0.05 },
+  "stock_reversion_by_tier": { "fast": 0.05, "mid": 0.02, "slow": 0.005 },
+  "level_speed_by_tier": { "fast": 0.8, "mid": 0.4, "slow": 0.15 },
+  "noise_by_tier": { "fast": 0.02, "mid": 0.01, "slow": 0.003 },
+  "transfer_rate": 0.1,
+  "init": { "center": 0.5, "spread": 0.15 }
+}
