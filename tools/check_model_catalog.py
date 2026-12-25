@@ -338,10 +338,13 @@ def check(root: Path, max_len: int = 6, limit: int = 20000) -> dict:
             want = {"增強"} if "增強" in text else {"抑制"} if any(w in text for w in ("調節", "抑制", "平衡")) else set()
             hit = [c for c in found if c["type"] in want]
             entry["match"] = "一致" if hit else "性質不同" if want else "已封閉，文件未標示增強或抑制"
+            # 同一組路徑同時形成相反性質的迴路時另外標示，實際走向要等有強度後才知道哪一個主導
+            entry["mixed"] = bool(hit) and len(entry["found_types"]) > 1
             best = max(hit or found, key=lambda c: (len(c["paths"]), -len(c["edges"])))
             entry["example"] = " → ".join(best["nodes"])
         else:
-            entry["match"] = "未封閉"
+            # 文件標為 chain 的是單向的連鎖，本來就不回到起點
+            entry["match"] = "鏈狀，不要求封閉" if d.get("structure") == "chain" else "未封閉"
             has_in = {b for targets in sub.values() for b, _ in targets}
             # 只看甲國這一側，避免甲乙對調後重複
             entry["dead_ends"] = sorted({show(n) for n, targets in sub.items() if not targets and "B" not in n[2][:1]})
@@ -439,6 +442,8 @@ def main() -> int:
         print(f"\n文件記載的迴路（{len(docs)}）：" + "、".join(f"{k} {n}" for k, n in tally.items()))
         for d in docs:
             line = f"  - {d['id']} {d['name']}（文件：{d['documented_type']}）：{d['match']}"
+            if d.get("mixed"):
+                line += "，但同一組路徑也形成相反性質的迴路"
             if d["match"] == "性質不同":
                 line += f"，邊上算出的是{'、'.join(d['found_types'])}"
             if d["closed"] and d["paths_not_in_cycles"]:
