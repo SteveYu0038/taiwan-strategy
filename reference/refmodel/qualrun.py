@@ -132,6 +132,16 @@ class Universe:
                 "recover": _draw(rng, d["depreciating"]["recover"]),
             }
         self.memory: dict[tuple, np.ndarray] = {}  # 延遲、遲滯與折舊的狀態
+        self.q = 0
+        self.extra: dict[str, np.ndarray] = {}   # 事件等外加的推力，由子類別填入
+        self.stance: dict[str, np.ndarray] = {}  # 政策變數由決策設定的立場，由子類別填入
+        # 固定週期的時鐘（例如選舉時鐘）：各國起點不同，之後依週期推進，不隨機漂移
+        self.clock: dict[str, np.ndarray] = {}
+        for vid, spec in d.get("clocks", {}).items():
+            if vid in self.x:
+                self.clock[vid] = rng.integers(0, spec["period_quarters"], self.x[vid].shape)
+                self.x[vid] = (self.clock[vid] % spec["period_quarters"]) / spec["period_quarters"]
+                self.x0[vid] = self.x[vid].copy()
 
     # ---- 取值與寫回 ----
     def _symmetrize(self, vid: str, x: np.ndarray) -> np.ndarray:
@@ -262,11 +272,17 @@ class Universe:
                 u = self._shaped((e["id"], idx), e, p, src)
                 f = p["sign"] * p["gain"] * u * factor.get(e["id"], 1.0)
                 push[tv][tk] += self._deliver(np.broadcast_to(f, (n, n)), e, dep, e["to"], tv)
+        self.q += 1
+        for vid, arr in self.extra.items():
+            push[vid] = push[vid] + arr
         for vid, x in self.x.items():
             v = cat.var[vid]
             kind, tier = v.get("kind") or "aux", v.get("tier") or "mid"
             noise = self.rng.normal(0.0, d["noise_by_tier"][tier], x.shape)
-            if kind == "stock":
+            if vid in self.clock:
+                period = d["clocks"][vid]["period_quarters"]
+                x = ((self.clock[vid] + self.q) % period) / period
+            elif kind == "stock":
                 inflow = push[vid]
                 room = np.where(inflow > 0, np.minimum(1, 2 * (1 - x)), np.minimum(1, 2 * x))  # 靠近上下限時變慢
                 x = x + d["stock_rate_by_tier"][tier] * inflow * room + moved[vid]
@@ -274,7 +290,7 @@ class Universe:
             elif kind == "exog":
                 x = x - 0.1 * (x - self.x0[vid]) + 3 * noise
             else:
-                target = np.clip(self.x0[vid] + 0.5 * np.tanh(push[vid]), 0, 1)
+                target = np.clip(self.stance.get(vid, self.x0[vid]) + 0.5 * np.tanh(push[vid]), 0, 1)
                 x = x + d["level_speed_by_tier"][tier] * (target - x) + noise
             self.x[vid] = self._symmetrize(vid, np.clip(x, 0, 1))
 
@@ -295,18 +311,20 @@ class Universe:
         return out
 
 
-def run(root: Path, countries: int, quarters: int, universes: int, seed: int) -> dict:
+def run(root: Path, countries: int, quarters: int, universes: int, seed: int, make=None) -> dict:
+    make = make or Universe
     cat = Catalog(root)
-    finals, saturated, still_moving, digests = [], [], [], []
+    finals, drifts, saturated, still_moving, digests = [], [], [], [], []
     ranges = None
     for u in range(universes):
-        uni = Universe(cat, countries, seed + u)
+        uni = make(cat, countries, seed + u)
         history = [uni.snapshot()]
         for _ in range(quarters):
             uni.step()
             history.append(uni.snapshot())
         h = np.array(history)
         finals.append(h[-1])
+        drifts.append(h[-1] - h[0])
         saturated.append(float(((h[-1] < 0.02) | (h[-1] > 0.98)).mean()))
         still_moving.append(float(np.abs(h[-1] - h[-5]).mean()) if quarters >= 4 else 0.0)
         span = h.max(axis=0) - h.min(axis=0)
@@ -327,7 +345,7 @@ def run(root: Path, countries: int, quarters: int, universes: int, seed: int) ->
                              for vid, val in sorted(dct.items(), key=lambda kv: -kv[1])[:k]]
     inert = sorted(vid for vid, val in range_v.items() if val < 0.12 and cat.var[vid].get("kind") != "exog")
     # 同一個種子重跑一次，確認結果完全相同
-    again = Universe(Catalog(root), countries, seed)
+    again = make(Catalog(root), countries, seed)
     h2 = [again.snapshot()]
     for _ in range(quarters):
         again.step()
@@ -343,6 +361,8 @@ def run(root: Path, countries: int, quarters: int, universes: int, seed: int) ->
         "mean_abs_change_last_year": round(float(np.mean(still_moving)), 4),
         "spread_across_universes": {"median": round(float(np.median(spread)), 4),
                                     "p90": round(float(np.quantile(spread, 0.9)), 4)},
+        "change_from_start": {"mean_abs": round(float(np.abs(np.array(drifts)).mean()), 4),
+                              "spread_across_universes_median": round(float(np.median(np.array(drifts).std(axis=0))), 4)},
         "most_divergent_variables": top(spread_v),
         "most_saturated_variables": [t for t in top(pinned_v) if t["value"] > 0],
         "most_active_variables": top(range_v),
@@ -351,14 +371,15 @@ def run(root: Path, countries: int, quarters: int, universes: int, seed: int) ->
 
 
 def shock_test(root: Path, countries: int, quarters: int, universes: int, seed: int,
-               vid: str, value: float, start: int, duration: int) -> dict:
+               vid: str, value: float, start: int, duration: int, make=None) -> dict:
     """衝擊測試：同一個宇宙跑兩次（同樣的抽選與同樣的隨機擾動），只差有沒有衝擊，比較差異。"""
+    make = make or Universe
     cat = Catalog(root)
     peaks, when = [], []
     for u in range(universes):
         runs = []
         for shocked in (False, True):
-            uni = Universe(cat, countries, seed + u)
+            uni = make(cat, countries, seed + u)
             hist = [uni.snapshot()]
             for q in range(quarters):
                 uni.step()

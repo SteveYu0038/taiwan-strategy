@@ -1,18 +1,150 @@
 {
   "note": "等級對應預設範圍（提案，證據等級 D，尚未核定）。只供「分級可運轉」的試跑使用：資料只有方向與等級時，每一局在這些範圍內抽選數值。所有指標都用 0 到 1 的刻度，0.5 是基準。",
   "gain": {
-    "by_strength": { "weak": [0.05, 0.2], "medium": [0.2, 0.5], "strong": [0.5, 1.0] },
-    "unknown_strength_by_dispute": { "low": [0.2, 0.6], "medium": [0.1, 0.7], "high": [0.05, 1.0], "null": [0.05, 1.0] },
-    "evidence_D": [0.02, 1.0]
+    "by_strength": {
+      "weak": [
+        0.05,
+        0.2
+      ],
+      "medium": [
+        0.2,
+        0.5
+      ],
+      "strong": [
+        0.5,
+        1.0
+      ]
+    },
+    "unknown_strength_by_dispute": {
+      "low": [
+        0.2,
+        0.6
+      ],
+      "medium": [
+        0.1,
+        0.7
+      ],
+      "high": [
+        0.05,
+        1.0
+      ],
+      "null": [
+        0.05,
+        1.0
+      ]
+    },
+    "evidence_D": [
+      0.02,
+      1.0
+    ]
   },
-  "delay_quarters": { "same_quarter": [0, 0], "quarters": [2, 6], "years": [8, 24] },
-  "threshold": { "above": [0.55, 0.8], "below": [0.2, 0.45], "hysteresis_band": [0.05, 0.15] },
-  "moderator_strength": [0.5, 1.0],
-  "depreciating": { "half": [0.5, 2.0], "recover": [0.02, 0.1] },
-  "stock_rate_by_tier": { "fast": 0.2, "mid": 0.1, "slow": 0.05 },
-  "stock_reversion_by_tier": { "fast": 0.05, "mid": 0.02, "slow": 0.005 },
-  "level_speed_by_tier": { "fast": 0.8, "mid": 0.4, "slow": 0.15 },
-  "noise_by_tier": { "fast": 0.02, "mid": 0.01, "slow": 0.003 },
+  "delay_quarters": {
+    "same_quarter": [
+      0,
+      0
+    ],
+    "quarters": [
+      2,
+      6
+    ],
+    "years": [
+      8,
+      24
+    ]
+  },
+  "threshold": {
+    "above": [
+      0.55,
+      0.8
+    ],
+    "below": [
+      0.2,
+      0.45
+    ],
+    "hysteresis_band": [
+      0.05,
+      0.15
+    ]
+  },
+  "moderator_strength": [
+    0.5,
+    1.0
+  ],
+  "depreciating": {
+    "half": [
+      0.5,
+      2.0
+    ],
+    "recover": [
+      0.02,
+      0.1
+    ]
+  },
+  "stock_rate_by_tier": {
+    "fast": 0.2,
+    "mid": 0.1,
+    "slow": 0.05
+  },
+  "stock_reversion_by_tier": {
+    "fast": 0.05,
+    "mid": 0.02,
+    "slow": 0.005
+  },
+  "level_speed_by_tier": {
+    "fast": 0.8,
+    "mid": 0.4,
+    "slow": 0.15
+  },
+  "noise_by_tier": {
+    "fast": 0.02,
+    "mid": 0.01,
+    "slow": 0.003
+  },
   "transfer_rate": 0.1,
-  "init": { "center": 0.5, "spread": 0.15 }
+  "init": {
+    "center": 0.5,
+    "spread": 0.15
+  },
+  "clocks": {
+    "v_politics_04": {
+      "period_quarters": 16
+    }
+  },
+  "decisions": {
+    "note": "各國決策的試跑設定（設計假設）。各國只看得到自己認知中的因果關係（有誤差），目標達到期望就不再加碼，每季最多動用有限的槓桿。",
+    "lookahead_walk": 4,
+    "stock_horizon_quarters": 4,
+    "perception_noise": [
+      0.2,
+      0.8
+    ],
+    "aspiration_gap": 0.1,
+    "levers_per_quarter": 2,
+    "step": 0.06,
+    "sensitivity": 30.0,
+    "stance_cost": 0.5,
+    "intent": [
+      0.0,
+      1.0
+    ],
+    "goal_weight": [
+      0.3,
+      1.0
+    ]
+  },
+  "events": {
+    "note": "事件的試跑設定（設計假設）。發生率與規模沒有依據，用寬範圍；規模是厚尾分布。",
+    "base_rate_per_quarter": [
+      0.005,
+      0.04
+    ],
+    "trigger_boost": 4.0,
+    "magnitude_scale": 0.12,
+    "pareto_alpha": 2.5,
+    "magnitude_cap": 0.6,
+    "persistence": [
+      0.6,
+      0.85
+    ]
+  }
 }

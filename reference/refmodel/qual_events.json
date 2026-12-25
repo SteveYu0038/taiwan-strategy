@@ -1,0 +1,25 @@
+{
+  "note": "事件原型對應到變數的試跑設定（技術端依原型的文字暫定，待世界系統模型確認後改由資料提供）。where 是事件發生的位置：world 世界、country 某一國、pair 某一國對另一國。trigger 的值越偏向 direction 的方向，發生率越高。shocks 的 direction 是推動變數的方向；每對國家的事件中 who 為 other 表示受影響的是對方。",
+  "prototypes": [
+    { "id": "p_01", "where": "world", "trigger": { "var": "v_international_07", "direction": 1 },
+      "shocks": [ { "var": "v_trade_07", "direction": -1 } ] },
+    { "id": "p_02", "where": "pair", "trigger": { "var": "v_international_01", "direction": 1 },
+      "shocks": [ { "var": "v_international_05", "direction": 1 }, { "var": "v_international_04", "direction": 1 } ] },
+    { "id": "p_03", "where": "country", "trigger": null,
+      "shocks": [ { "var": "v_trade_04", "direction": -1 } ] },
+    { "id": "p_04", "where": "country", "trigger": { "var": "v_trade_03", "direction": 1 },
+      "shocks": [ { "var": "v_trade_06", "direction": 1 } ] },
+    { "id": "p_05", "where": "country", "trigger": { "var": "v_technology_05", "direction": 1 },
+      "shocks": [ { "var": "v_resources_04", "direction": 1 }, { "var": "vc_resources_11", "direction": 1 } ] },
+    { "id": "p_06", "where": "country", "trigger": { "var": "v_industry_02", "direction": 1 },
+      "shocks": [ { "var": "v_industry_08", "direction": -1 } ] },
+    { "id": "p_07", "where": "country", "trigger": { "var": "v_politics_05", "direction": -1 },
+      "shocks": [ { "var": "v_politics_02", "direction": 1 }, { "var": "vc_politics_12", "direction": -1 } ] },
+    { "id": "p_08", "where": "country", "trigger": { "var": "v_international_07", "direction": 1 },
+      "shocks": [ { "var": "v_international_09", "direction": 1 }, { "var": "v_military_04", "direction": -1 } ] },
+    { "id": "p_09", "where": "country", "trigger": { "var": "v_climate_03", "direction": 1 },
+      "shocks": [ { "var": "v_climate_07", "direction": 1 }, { "var": "v_climate_09", "direction": -1 }, { "var": "vc_energy_11", "direction": 1 } ] },
+    { "id": "p_10", "where": "pair", "trigger": null,
+      "shocks": [ { "var": "v_international_02", "direction": -1 } ] }
+  ]
+}

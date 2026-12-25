@@ -1,0 +1,13 @@
+{
+  "note": "各國目標與槓桿的試跑設定（技術端暫定的設計假設，待世界觀與世界系統模型確認）。direction 為 1 表示希望該變數越高越好，-1 表示越低越好。每國對各目標的重視程度在每個宇宙各自抽選。",
+  "goals": [
+    { "var": "v_politics_05", "direction": 1, "label": "執政支持度" },
+    { "var": "v_industry_03", "direction": 1, "label": "景氣位置" },
+    { "var": "v_fiscal_04", "direction": 1, "label": "財政空間" },
+    { "var": "v_finance_03", "direction": -1, "label": "通膨" },
+    { "var": "vc_energy_11", "direction": -1, "label": "供電短缺與限電" },
+    { "var": "v_organization_06", "direction": -1, "label": "動員狀態" },
+    { "var": "v_international_03", "direction": -1, "label": "對他國意圖的判斷（感受到的敵意）" }
+  ],
+  "levers": "所有 kind 為 policy 的變數；組成各自獨立的槓桿只動第一個組成（例如技術管制的「本國實施」）"
+}
