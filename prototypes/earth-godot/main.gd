@@ -484,6 +484,19 @@ func stats(list: PackedFloat64Array) -> Dictionary:
 	}
 
 
+# 一串毫秒數的平均、第 99 百分位與最大值
+func time_stats(list: PackedFloat64Array) -> Dictionary:
+	if list.is_empty():
+		return {}
+	var sorted := list.duplicate()
+	sorted.sort()
+	var sum := 0.0
+	for x in list:
+		sum += x
+	return {"avg": snappedf(sum / list.size(), 0.01), "p99": snappedf(sorted[int((sorted.size() - 1) * 0.99)], 0.01),
+		"max": snappedf(sorted[-1], 0.01)}
+
+
 # 量測流程與網頁版相同：暖機 3 秒，環繞 10 秒，俯衝、停留、拉回
 func start_bench() -> void:
 	spin = true
@@ -492,16 +505,24 @@ func start_bench() -> void:
 	if args.has("uncapped"):
 		DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_DISABLED)
 		Engine.max_fps = 0
-	bench = {"t0": Time.get_ticks_usec(), "orbit": PackedFloat64Array(), "dive": PackedFloat64Array()}
+	# 顯示晶片每格實際花的時間不受格率上限影響，用來看真正的餘裕
+	RenderingServer.viewport_set_measure_render_time(get_viewport().get_viewport_rid(), true)
+	bench = {"t0": Time.get_ticks_usec(), "orbit": PackedFloat64Array(), "dive": PackedFloat64Array(),
+		"orbit_gpu": PackedFloat64Array(), "dive_gpu": PackedFloat64Array(), "orbit_cpu": PackedFloat64Array()}
 
 
 func _bench_tick(now: int, ms: float) -> void:
 	var t: float = (now - bench.t0) / 1000000.0
 	var d: float = data.dive.seconds
+	var rid := get_viewport().get_viewport_rid()
+	var gpu_ms := RenderingServer.viewport_get_measured_render_time_gpu(rid)
 	if t > 3.0 and t <= 13.0:
 		bench.orbit.append(ms)
+		bench.orbit_gpu.append(gpu_ms)
+		bench.orbit_cpu.append(RenderingServer.viewport_get_measured_render_time_cpu(rid) + RenderingServer.get_frame_setup_time_cpu())
 	if t > 13.0:
 		bench.dive.append(ms)
+		bench.dive_gpu.append(gpu_ms)
 		dive_target = 1.0 if t < 13.0 + d + 2.0 else 0.0
 	if t > 13.0 + 2.0 * d + 3.0:
 		var size := render_size()
@@ -511,6 +532,8 @@ func _bench_tick(now: int, ms: float) -> void:
 			"quality": quality, "render": "%dx%d" % [size.x, size.y], "gpu": RenderingServer.get_video_adapter_name(),
 			"vsync": DisplayServer.window_get_vsync_mode() != DisplayServer.VSYNC_DISABLED,
 			"orbit": stats(bench.orbit), "transition": stats(bench.dive), "tiering": tiering,
+			"gpuMs": {"orbit": time_stats(bench.orbit_gpu), "transition": time_stats(bench.dive_gpu)},
+			"cpuRenderMs": time_stats(bench.orbit_cpu),
 			"videoMemMB": snappedf(RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0, 0.1),
 			"staticMemMB": snappedf(OS.get_static_memory_usage() / 1048576.0, 0.1),
 		}

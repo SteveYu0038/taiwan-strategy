@@ -223,7 +223,9 @@ function draw(dt) {
   state.dive = Math.max(0, Math.min(1, state.dive + Math.sign(state.diveTarget - state.dive) * step));
   placeCamera();
   renderer.info.reset();
+  if (gpuTimer && bench) gpuTimer.begin();
   composer.render();
+  if (gpuTimer && bench) gpuTimer.end();
   for (const { p, el } of labels) {
     const facing = v.copy(camera.position).sub(p).dot(p) > 0.02;
     v.copy(p).project(camera);
@@ -246,6 +248,31 @@ const gpu = (() => {
   const gl = renderer.getContext(), ext = gl.getExtension("WEBGL_debug_renderer_info");
   return ext ? gl.getParameter(ext.UNMASKED_RENDERER_WEBGL) : "未知";
 })();
+// 顯示晶片每格實際花的時間（瀏覽器有提供計時功能才量得到），不受格率上限影響
+const gpuTimer = (() => {
+  const gl = renderer.getContext(), ext = gl.getExtension("EXT_disjoint_timer_query_webgl2");
+  if (!ext) return null;
+  const pending = [];
+  return {
+    begin() { const q = gl.createQuery(); gl.beginQuery(ext.TIME_ELAPSED_EXT, q); pending.push(q); },
+    end() { gl.endQuery(ext.TIME_ELAPSED_EXT); },
+    collect(into) {
+      while (pending.length && gl.getQueryParameter(pending[0], gl.QUERY_RESULT_AVAILABLE)) {
+        const q = pending.shift();
+        if (!gl.getParameter(ext.GPU_DISJOINT_EXT) && into) into.push(gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6);
+        gl.deleteQuery(q);
+      }
+    },
+  };
+})();
+function timeStats(list) {
+  if (!list.length) return null;
+  const sorted = [...list].sort((a, b) => a - b);
+  return {
+    avg: +(list.reduce((s, x) => s + x, 0) / list.length).toFixed(2),
+    p99: +sorted[Math.floor((sorted.length - 1) * 0.99)].toFixed(2), max: +sorted[sorted.length - 1].toFixed(2),
+  };
+}
 let last = performance.now(), hudAt = 0, bench = null;
 function loop(now) {
   const ms = now - last;
@@ -273,11 +300,12 @@ function loop(now) {
 function startBench() {
   state.spin = true;
   state.diveTarget = 0;
-  bench = { t0: performance.now(), orbit: [], dive: [], phase: "warmup" };
+  bench = { t0: performance.now(), orbit: [], dive: [], gpu: [], phase: "warmup" };
   document.getElementById("bench-result").style.display = "none";
 }
 function benchTick(now, ms) {
   const t = (now - bench.t0) / 1000, d = sceneData.dive.seconds;
+  if (gpuTimer) gpuTimer.collect(t > 3 ? bench.gpu : null);
   if (t > 3 && t <= 13) bench.orbit.push(ms);
   if (t > 13) { bench.dive.push(ms); state.diveTarget = t < 13 + d + 2 ? 1 : 0; }
   if (t > 13 + 2 * d + 3) {
@@ -285,6 +313,7 @@ function benchTick(now, ms) {
     const result = {
       engine: `three.js r${THREE.REVISION}`, quality, render: `${size.x}x${size.y}`, gpu,
       orbit: stats(bench.orbit), transition: stats(bench.dive), tiering,
+      gpuMs: gpuTimer ? timeStats(bench.gpu) : null,
       note: "瀏覽器的格率上限等於螢幕更新率",
     };
     bench = null;
