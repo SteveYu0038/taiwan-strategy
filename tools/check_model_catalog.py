@@ -268,34 +268,85 @@ def check(root: Path, max_len: int = 6, limit: int = 20000) -> dict:
         text = names.get(vid, vid) + (f"〔{comp}〕" if comp else "")
         return f"{SLOT_NAME[sl]}的{text}" if SLOT_NAME[sl] else text
 
-    raw_cycles, truncated = find_cycles(adj, max_len, limit)
     flip = {"A": "B", "B": "A"}
-    seen_keys: set = set()
-    loops: list[dict] = []
-    for cycle in raw_cycles:
-        key_a = tuple(sorted((a["edge"]["id"], a["orient"], str(a["from"][1])) for a in cycle))
-        key_b = tuple(sorted((a["edge"]["id"], flip[a["orient"]], str(a["from"][1])) for a in cycle))
-        key = min(key_a, key_b)
-        if key in seen_keys:
-            continue
-        seen_keys.add(key)
-        signs = [a["sign"] for a in cycle]
-        polarity = None if None in signs else (1 if signs.count(-1) % 2 == 0 else -1)
-        slots = {a["from"][2] for a in cycle}
-        delays = {a["edge"].get("delay_class") for a in cycle}
-        loops.append({
-            "edges": [a["edge"]["id"] for a in cycle],
-            "nodes": [show(a["from"]) for a in cycle],
-            "type": {1: "增強", -1: "抑制", None: "方向不定"}[polarity],
-            "scope": "跨國" if len(slots - {"W"}) > 1 else "單一國家",
-            "via_moderator": any(a["edge"].get("role") == "moderator" for a in cycle),
-            "has_delay": bool(delays & {"quarters", "years"}),
-            "paths": sorted({a["edge"].get("path_id") for a in cycle}),
-        })
+
+    def describe(raw_cycles: list[list]) -> list[dict]:
+        """去掉甲乙對調後相同的迴路，並判斷增強或抑制。"""
+        seen_keys: set = set()
+        found: list[dict] = []
+        for cycle in raw_cycles:
+            key_a = tuple(sorted((a["edge"]["id"], a["orient"], str(a["from"][1])) for a in cycle))
+            key_b = tuple(sorted((a["edge"]["id"], flip[a["orient"]], str(a["from"][1])) for a in cycle))
+            key = min(key_a, key_b)
+            if key in seen_keys:
+                continue
+            seen_keys.add(key)
+            signs = [a["sign"] for a in cycle]
+            polarity = None if None in signs else (1 if signs.count(-1) % 2 == 0 else -1)
+            slots = {a["from"][2] for a in cycle}
+            delays = {a["edge"].get("delay_class") for a in cycle}
+            found.append({
+                "edges": [a["edge"]["id"] for a in cycle],
+                "nodes": [show(a["from"]) for a in cycle],
+                "type": {1: "增強", -1: "抑制", None: "方向不定"}[polarity],
+                "scope": "跨國" if len(slots - {"W"}) > 1 else "單一國家",
+                "via_moderator": any(a["edge"].get("role") == "moderator" for a in cycle),
+                "has_delay": bool(delays & {"quarters", "years"}),
+                "paths": sorted({a["edge"].get("path_id") for a in cycle}),
+            })
+        return found
+
+    raw_cycles, truncated = find_cycles(adj, max_len, limit)
+    loops = describe(raw_cycles)
     # 只有一條邊就回到自己的，不是迴路：可能是整體內各組成互相排擠，或變數對自身成長的調節
     self_effects = sorted({l["edges"][0] for l in loops if len(l["edges"]) == 1})
     loops = [l for l in loops if len(l["edges"]) > 1]
     loops.sort(key=lambda l: (len(l["edges"]), l["via_moderator"], l["edges"]))
+
+    # 四之二、文件記載的迴路（model/loops.json）在邊上是否封閉、性質是否一致
+    documented = []
+    relation_ids = {r["id"] for r in relations}
+    for d in load(root / "model/loops.json"):
+        rels = [r for r in (d.get("relations") or [])]
+        entry = {"id": d.get("id"), "name": d.get("name"), "documented_type": d.get("type"),
+                 "relations": rels, "closed": False, "found_types": [], "match": None,
+                 "paths_in_cycles": [], "paths_not_in_cycles": [], "dead_ends": [], "no_cause": [], "example": None}
+        missing = [r for r in rels if r not in relation_ids]
+        if missing:
+            errors.append(f"{d.get('id')}：relations 指到不存在的路徑 {missing}")
+        if not rels:
+            entry["match"] = "未對應路徑"
+            documented.append(entry)
+            continue
+        sub: dict = defaultdict(list)
+        for a, targets in adj.items():
+            for b, arc in targets:
+                if arc["edge"].get("path_id") in rels:
+                    sub[a].append((b, arc))
+        for targets in list(sub.values()):
+            for b, _ in targets:
+                sub.setdefault(b, [])
+        found = [c for c in describe(find_cycles(sub, 12, 2000)[0]) if len(c["edges"]) > 1]
+        used = sorted({p for c in found for p in c["paths"]})
+        entry["closed"] = bool(found)
+        entry["found_types"] = sorted({c["type"] for c in found})
+        entry["paths_in_cycles"] = used
+        entry["paths_not_in_cycles"] = [r for r in rels if r not in used]
+        if found:
+            # 文件用「調節」稱呼會自我修正的迴路，本工具稱為「抑制」（「調節」在這裡專指調節邊）
+            text = d.get("type") or ""
+            want = {"增強"} if "增強" in text else {"抑制"} if any(w in text for w in ("調節", "抑制", "平衡")) else set()
+            hit = [c for c in found if c["type"] in want]
+            entry["match"] = "一致" if hit else "性質不同" if want else "已封閉，文件未標示增強或抑制"
+            best = max(hit or found, key=lambda c: (len(c["paths"]), -len(c["edges"])))
+            entry["example"] = " → ".join(best["nodes"])
+        else:
+            entry["match"] = "未封閉"
+            has_in = {b for targets in sub.values() for b, _ in targets}
+            # 只看甲國這一側，避免甲乙對調後重複
+            entry["dead_ends"] = sorted({show(n) for n, targets in sub.items() if not targets and "B" not in n[2][:1]})
+            entry["no_cause"] = sorted({show(n) for n in sub if n not in has_in and "B" not in n[2][:1]})
+        documented.append(entry)
 
     # 五、已拆解的子系統裡，沒有被任何邊用到的變數（same_as 的變數合併計算）
     touched: dict = defaultdict(lambda: [0, 0])  # 代表代號 → [流入數, 流出數]
@@ -341,7 +392,7 @@ def check(root: Path, max_len: int = 6, limit: int = 20000) -> dict:
         "aggregation_unspecified": agg_missing, "third_country_edges": third_edges,
         "loop_search": {"max_len": max_len, "truncated": truncated, "count": len(loops),
                         "summary": {"、".join(k): n for k, n in sorted(loop_summary.items())}},
-        "loops": loops, "self_effects": self_effects, "isolated_variables": isolated,
+        "loops": loops, "documented_loops": documented, "self_effects": self_effects, "isolated_variables": isolated,
         "variables_without_inflow": no_in, "variables_without_outflow": no_out,
     }
 
@@ -382,6 +433,19 @@ def main() -> int:
         tag = "，經由調節" if loop["via_moderator"] else ""
         delay = "，含延遲" if loop["has_delay"] else ""
         print(f"  - {loop['scope']}{loop['type']}迴路{tag}{delay}：{' → '.join(loop['nodes'])} → 回到起點")
+    docs = report["documented_loops"]
+    if docs:
+        tally = Counter(d["match"] for d in docs)
+        print(f"\n文件記載的迴路（{len(docs)}）：" + "、".join(f"{k} {n}" for k, n in tally.items()))
+        for d in docs:
+            line = f"  - {d['id']} {d['name']}（文件：{d['documented_type']}）：{d['match']}"
+            if d["match"] == "性質不同":
+                line += f"，邊上算出的是{'、'.join(d['found_types'])}"
+            if d["closed"] and d["paths_not_in_cycles"]:
+                line += f"；未參與迴路的路徑 {'、'.join(d['paths_not_in_cycles'])}"
+            if d["match"] == "未封閉":
+                line += f"；終點沒有接回去：{'、'.join(d['dead_ends']) or '無'}；起點沒有來源：{'、'.join(d['no_cause']) or '無'}"
+            print(line)
     for title, key in (("沒有任何邊用到的變數", "isolated_variables"),
                        ("沒有流入邊的變數（非政策、非外生）", "variables_without_inflow"),
                        ("沒有流出邊的變數", "variables_without_outflow")):
