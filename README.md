@@ -101,7 +101,7 @@ python -m reference.refmodel.qualworld <資料夾> --universes 20
 ### 產生給人閱讀的迴路清單
 
 ```bash
-python tools/loop_list.py <世界模型資料夾> --universes 50 --out 清單.md
+python tools/loop_list.py <世界模型資料夾> --universes 500 --out 清單.md
 ```
 
 把因果圖中 6 條連結以內的迴路整理成清單：世界系統模型文件已命名的迴路，以及工具另外找到、尚未命名的候選迴路。每個迴路附一句白話描述、性質、最慢的一段、各連結的證據等級，以及「繞一圈後剩下多少」的強弱試算（在多個宇宙抽選後取中位數與第 10、第 90 百分位）。

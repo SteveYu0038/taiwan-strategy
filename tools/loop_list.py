@@ -1,7 +1,7 @@
 """把因果圖中的迴路整理成給人閱讀的清單（Markdown），並試算每個迴路在不同宇宙的強弱。
 
 用法：
-    python tools/loop_list.py <資料夾> [--universes 50] [--out 清單.md]
+    python tools/loop_list.py <資料夾> [--universes 500] [--out 清單.md]
 
 清單分兩部分：世界系統模型文件已命名的迴路（model/loops.json），以及檢查工具另外
 找到、尚未命名的候選迴路。強弱是試算：用分級試跑的預設範圍（設計假設）在每個宇宙
@@ -163,7 +163,7 @@ def build(root: Path, universes: int) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description="產生給人閱讀的因果迴路清單")
     parser.add_argument("root", type=Path)
-    parser.add_argument("--universes", type=int, default=50)
+    parser.add_argument("--universes", type=int, default=500)
     parser.add_argument("--out", type=Path, default=None)
     args = parser.parse_args()
     text = build(args.root, args.universes)
