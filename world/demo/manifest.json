@@ -1,0 +1,53 @@
+{
+  "pack_version": "W0.0-demo",
+  "schema_version": "S0.1",
+  "date": "2026-12-25",
+  "changes": [
+    "示意資料包，只供測試參考模型使用"
+  ],
+  "note": "國家、變數、數值與關係都是虛構的測試資料，不是遊戲設定。",
+  "subsystems": [
+    "world",
+    "energy",
+    "industry",
+    "society",
+    "politics",
+    "security"
+  ],
+  "regime": {
+    "var": "world.tension",
+    "levels": [
+      {
+        "name": "peace"
+      },
+      {
+        "name": "crisis",
+        "enter": 0.5,
+        "exit": 0.4
+      },
+      {
+        "name": "conflict",
+        "enter": 0.8,
+        "exit": 0.7
+      }
+    ]
+  },
+  "institutions": {
+    "support_var": "politics.support",
+    "routes": {
+      "executive": {
+        "base": 1.0
+      },
+      "budget": {
+        "base": 0.7,
+        "slope": 0.6,
+        "amend": 0.15
+      },
+      "law": {
+        "base": 0.4,
+        "slope": 0.8,
+        "amend": 0.2
+      }
+    }
+  }
+}

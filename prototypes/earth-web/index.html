@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>蕃薯的博弈｜畫面技術驗證（three.js 版）</title>
+    <style>
+      html, body { margin: 0; height: 100%; background: #05070c; overflow: hidden; }
+      body { font-family: "PingFang TC", "Noto Sans TC", "Microsoft JhengHei", sans-serif; color: #e9e4d8; }
+      canvas { display: block; }
+      #title { position: fixed; left: 24px; top: 18px; font-size: 20px; letter-spacing: 0.08em; }
+      #title small { display: block; margin-top: 4px; font-size: 12px; opacity: 0.65; letter-spacing: 0; }
+      #hud { position: fixed; right: 24px; top: 18px; padding: 12px 14px; min-width: 250px; font-size: 13px;
+             line-height: 1.7; background: rgba(8, 12, 20, 0.72); border: 1px solid rgba(233, 228, 216, 0.18); }
+      #hud b { color: #e8b964; font-weight: 600; }
+      #bar { position: fixed; left: 24px; bottom: 20px; display: flex; gap: 8px; flex-wrap: wrap; }
+      button { font: inherit; font-size: 13px; padding: 8px 14px; color: #e9e4d8; cursor: pointer;
+               background: rgba(8, 12, 20, 0.72); border: 1px solid rgba(233, 228, 216, 0.3); }
+      button.on { background: #e8b964; color: #14100a; border-color: #e8b964; }
+      .label { position: fixed; transform: translate(10px, -50%); font-size: 14px; white-space: nowrap;
+               text-shadow: 0 0 6px #000, 0 0 2px #000; pointer-events: none; }
+      #bench-result { position: fixed; left: 24px; top: 90px; max-width: 520px; padding: 12px 14px; font-size: 12px;
+                      white-space: pre-wrap; background: rgba(8, 12, 20, 0.85);
+                      border: 1px solid rgba(233, 228, 216, 0.18); display: none; }
+    </style>
+  </head>
+  <body>
+    <div id="title">蕃薯的博弈<small>畫面技術驗證｜夜航地球｜three.js 版｜城市與航線為示意</small></div>
+    <div id="hud"></div>
+    <pre id="bench-result"></pre>
+    <div id="bar">
+      <button data-quality="low">畫質 低</button>
+      <button data-quality="mid">畫質 中</button>
+      <button data-quality="high">畫質 高</button>
+      <button id="dive">俯衝到台灣</button>
+      <button id="spin" class="on">自動旋轉</button>
+      <button id="bench">執行量測</button>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

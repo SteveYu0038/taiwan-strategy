@@ -1,0 +1,104 @@
+[
+  {
+    "kind": "energy",
+    "from": "A",
+    "to": "B",
+    "dependence": 0.4
+  },
+  {
+    "kind": "energy",
+    "from": "A",
+    "to": "C",
+    "dependence": 0.2
+  },
+  {
+    "kind": "energy",
+    "from": "B",
+    "to": "C",
+    "dependence": 0.3
+  },
+  {
+    "kind": "security",
+    "from": "A",
+    "to": "B",
+    "dependence": 0.5
+  },
+  {
+    "kind": "security",
+    "from": "B",
+    "to": "A",
+    "dependence": 0.5
+  },
+  {
+    "kind": "security",
+    "from": "B",
+    "to": "C",
+    "dependence": 0.3
+  },
+  {
+    "kind": "security",
+    "from": "C",
+    "to": "B",
+    "dependence": 0.3
+  },
+  {
+    "kind": "security",
+    "from": "A",
+    "to": "C",
+    "dependence": 0.2
+  },
+  {
+    "kind": "security",
+    "from": "C",
+    "to": "A",
+    "dependence": 0.2
+  },
+  {
+    "kind": "trade",
+    "from": "A",
+    "to": "B",
+    "dependence": 0.3
+  },
+  {
+    "kind": "trade",
+    "from": "B",
+    "to": "A",
+    "dependence": 0.3
+  },
+  {
+    "kind": "trade",
+    "from": "B",
+    "to": "C",
+    "dependence": 0.3
+  },
+  {
+    "kind": "trade",
+    "from": "C",
+    "to": "B",
+    "dependence": 0.3
+  },
+  {
+    "kind": "trade",
+    "from": "A",
+    "to": "C",
+    "dependence": 0.3
+  },
+  {
+    "kind": "trade",
+    "from": "C",
+    "to": "A",
+    "dependence": 0.3
+  },
+  {
+    "kind": "alliance",
+    "from": "A",
+    "to": "C",
+    "dependence": 0.5
+  },
+  {
+    "kind": "alliance",
+    "from": "C",
+    "to": "A",
+    "dependence": 0.5
+  }
+]

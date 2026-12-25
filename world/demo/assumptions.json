@@ -1,0 +1,50 @@
+[
+  {
+    "id": "a_intent",
+    "name": "軍備有多容易被看成威脅",
+    "target": {
+      "type": "relation",
+      "id": "r_arms_threat"
+    },
+    "range": [
+      0.5,
+      1.5
+    ],
+    "draw": "uniform",
+    "public": false,
+    "signals": [
+      "security.threat"
+    ],
+    "basis": "示意"
+  },
+  {
+    "id": "a_disaster",
+    "name": "天災頻率",
+    "target": {
+      "type": "event",
+      "id": "e_disaster"
+    },
+    "range": [
+      0.5,
+      2.0
+    ],
+    "draw": "uniform",
+    "public": true,
+    "basis": "示意"
+  },
+  {
+    "id": "a_price",
+    "name": "緊張對價格的影響",
+    "target": {
+      "type": "relation",
+      "id": "r_tension_price"
+    },
+    "range": [
+      0.6,
+      1.4
+    ],
+    "draw": "uniform",
+    "public": true,
+    "basis": "示意"
+  }
+]

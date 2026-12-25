@@ -1,0 +1,290 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "world-pack.schema.json",
+  "title": "世界資料包格式 S0.1（提案，尚未核定）",
+  "type": "object",
+  "required": ["manifest", "variables", "relations", "actors", "flows", "events", "assumptions", "scenarios", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "manifest": { "$ref": "#/$defs/manifest" },
+    "variables": { "type": "array", "items": { "$ref": "#/$defs/variable" } },
+    "relations": { "type": "array", "items": { "$ref": "#/$defs/relation" } },
+    "actors": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/actor" } },
+    "flows": { "type": "array", "items": { "$ref": "#/$defs/flow" } },
+    "events": { "type": "array", "items": { "$ref": "#/$defs/event" } },
+    "assumptions": { "type": "array", "items": { "$ref": "#/$defs/assumption" } },
+    "scenarios": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/scenario" } },
+    "sources": { "type": "array", "items": { "$ref": "#/$defs/source" } }
+  },
+  "$defs": {
+    "evidence": { "enum": ["A", "B", "C", "D"] },
+    "dispute": { "enum": ["low", "medium", "high"] },
+    "sourceRefs": { "type": "array", "items": { "type": "string" } },
+    "manifest": {
+      "type": "object",
+      "required": ["pack_version", "schema_version", "date", "changes"],
+      "additionalProperties": false,
+      "properties": {
+        "pack_version": { "type": "string" },
+        "schema_version": { "type": "string" },
+        "date": { "type": "string" },
+        "changes": { "type": "array", "items": { "type": "string" } },
+        "note": { "type": "string" },
+        "subsystems": { "type": "array", "items": { "type": "string" } },
+        "regime": {
+          "type": "object",
+          "required": ["var", "levels"],
+          "additionalProperties": false,
+          "properties": {
+            "var": { "type": "string" },
+            "levels": {
+              "type": "array",
+              "minItems": 1,
+              "items": {
+                "type": "object",
+                "required": ["name"],
+                "additionalProperties": false,
+                "properties": {
+                  "name": { "type": "string" },
+                  "enter": { "type": "number" },
+                  "exit": { "type": "number" }
+                }
+              }
+            }
+          }
+        },
+        "institutions": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "support_var": { "type": "string" },
+            "routes": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "object",
+                "required": ["base"],
+                "additionalProperties": false,
+                "properties": {
+                  "base": { "type": "number" },
+                  "slope": { "type": "number" },
+                  "amend": { "type": "number" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "variable": {
+      "type": "object",
+      "required": ["id", "name", "subsystem", "kind", "unit", "min", "max", "init", "tier", "scope", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "subsystem": { "type": "string" },
+        "kind": { "enum": ["stock", "flow", "aux", "policy", "exog"] },
+        "unit": { "type": "string", "minLength": 1 },
+        "min": { "type": "number" },
+        "max": { "type": "number" },
+        "init": { "type": "number" },
+        "ref": { "type": "number" },
+        "tier": { "enum": ["fast", "mid", "slow"] },
+        "scope": { "enum": ["world", "country"] },
+        "detail": { "enum": ["core", "high"] },
+        "decay": { "type": "number", "minimum": 0 },
+        "trend": { "type": "number" },
+        "noise": { "type": "number", "minimum": 0 },
+        "domain": { "type": "string" },
+        "route": { "type": "string" },
+        "step": { "type": "number", "exclusiveMinimum": 0 },
+        "source": { "$ref": "#/$defs/sourceRefs" },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      }
+    },
+    "shape": {
+      "type": "object",
+      "required": ["type"],
+      "additionalProperties": false,
+      "properties": {
+        "type": { "enum": ["linear", "diminishing", "threshold", "increasing", "depreciating", "hysteresis"] },
+        "params": { "type": ["object", "null"], "additionalProperties": { "type": ["number", "boolean"] } }
+      }
+    },
+    "relation": {
+      "type": "object",
+      "required": ["id", "from", "to", "sign", "combine", "gain", "shape", "delay", "evidence", "dispute", "explain"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "link": { "enum": ["same", "broadcast", "aggregate", "network", "cascade"] },
+        "network": { "type": "string" },
+        "rounds": { "type": "integer", "minimum": 1 },
+        "sign": { "enum": ["+", "-"] },
+        "combine": { "enum": ["add", "multiply"] },
+        "gain": { "type": "number", "minimum": 0 },
+        "shape": { "$ref": "#/$defs/shape" },
+        "delay": {
+          "type": "object",
+          "required": ["type"],
+          "additionalProperties": false,
+          "properties": {
+            "type": { "enum": ["none", "first_order"] },
+            "quarters": { "type": ["number", "null"] }
+          }
+        },
+        "condition": {
+          "type": "object",
+          "required": ["var", "op", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "var": { "type": "string" },
+            "op": { "enum": [">", "<"] },
+            "value": { "type": "number" }
+          }
+        },
+        "moderator": {
+          "type": "object",
+          "required": ["var", "gain"],
+          "additionalProperties": false,
+          "properties": { "var": { "type": "string" }, "gain": { "type": "number" } }
+        },
+        "regime": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } },
+        "evidence": { "$ref": "#/$defs/evidence" },
+        "dispute": { "$ref": "#/$defs/dispute" },
+        "source": { "$ref": "#/$defs/sourceRefs" },
+        "explain": { "type": "string" }
+      }
+    },
+    "actor": {
+      "type": "object",
+      "required": ["id", "name", "detail", "control", "goals"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "detail": { "enum": ["high", "low"] },
+        "control": { "enum": ["player", "system"] },
+        "weight": { "type": "number", "exclusiveMinimum": 0 },
+        "goals": { "type": "object", "additionalProperties": { "type": "number" } },
+        "obs_noise": { "type": "number", "minimum": 0 },
+        "belief_rate": { "type": "number", "minimum": 0, "maximum": 1 },
+        "learn_rate": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "flow": {
+      "type": "object",
+      "required": ["kind", "from", "to", "dependence"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": { "type": "string" },
+        "from": { "type": "string" },
+        "to": { "type": "string" },
+        "capacity": { "type": "number" },
+        "dependence": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    },
+    "event": {
+      "type": "object",
+      "required": ["id", "name", "subsystem", "scope", "base_rate", "scale", "effects", "evidence"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "subsystem": { "type": "string" },
+        "scope": { "enum": ["world", "country"] },
+        "base_rate": { "type": "number", "minimum": 0 },
+        "drivers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["var", "gain"],
+            "additionalProperties": false,
+            "properties": { "var": { "type": "string" }, "gain": { "type": "number" } }
+          }
+        },
+        "coupling": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["subsystem", "gain"],
+            "additionalProperties": false,
+            "properties": { "subsystem": { "type": "string" }, "gain": { "type": "number" } }
+          }
+        },
+        "scale": {
+          "type": "object",
+          "required": ["dist", "alpha", "xmin", "cap"],
+          "additionalProperties": false,
+          "properties": {
+            "dist": { "enum": ["pareto"] },
+            "alpha": { "type": "number", "exclusiveMinimum": 0 },
+            "xmin": { "type": "number", "exclusiveMinimum": 0 },
+            "cap": { "type": "number", "exclusiveMinimum": 0 }
+          }
+        },
+        "effects": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "required": ["var", "gain"],
+            "additionalProperties": false,
+            "properties": { "var": { "type": "string" }, "gain": { "type": "number" } }
+          }
+        },
+        "warning": { "type": "integer", "minimum": 0 },
+        "prototype": { "type": "string" },
+        "source": { "$ref": "#/$defs/sourceRefs" },
+        "evidence": { "$ref": "#/$defs/evidence" }
+      }
+    },
+    "assumption": {
+      "type": "object",
+      "required": ["id", "target", "range", "draw", "public", "basis"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "target": {
+          "type": "object",
+          "required": ["type", "id"],
+          "additionalProperties": false,
+          "properties": { "type": { "enum": ["relation", "event"] }, "id": { "type": "string" } }
+        },
+        "range": { "type": "array", "minItems": 2, "maxItems": 2, "items": { "type": "number", "minimum": 0 } },
+        "draw": { "enum": ["uniform"] },
+        "public": { "type": "boolean" },
+        "signals": { "type": "array", "items": { "type": "string" } },
+        "basis": { "type": "string" }
+      }
+    },
+    "scenario": {
+      "type": "object",
+      "required": ["id", "name", "basis", "init"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "basis": { "type": "string" },
+        "init": { "type": "object", "additionalProperties": { "type": "number" } },
+        "estimated": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "source": {
+      "type": "object",
+      "required": ["id", "title", "publisher", "date", "verified"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "publisher": { "type": "string" },
+        "date": { "type": "string" },
+        "url": { "type": "string" },
+        "verified": { "type": "boolean" }
+      }
+    }
+  }
+}

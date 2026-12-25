@@ -1,0 +1,99 @@
+[
+  {
+    "id": "e_route_blocked",
+    "name": "航道受阻",
+    "subsystem": "energy",
+    "scope": "country",
+    "base_rate": 0.04,
+    "drivers": [
+      {
+        "var": "world.tension",
+        "gain": 3.0
+      }
+    ],
+    "coupling": [
+      {
+        "subsystem": "security",
+        "gain": 0.5
+      }
+    ],
+    "scale": {
+      "dist": "pareto",
+      "alpha": 1.8,
+      "xmin": 0.1,
+      "cap": 1.0
+    },
+    "effects": [
+      {
+        "var": "energy.supply_shock",
+        "gain": 1.0
+      }
+    ],
+    "warning": 0,
+    "evidence": "D"
+  },
+  {
+    "id": "e_border_clash",
+    "name": "邊境衝突",
+    "subsystem": "security",
+    "scope": "world",
+    "base_rate": 0.03,
+    "drivers": [
+      {
+        "var": "world.tension",
+        "gain": 4.0
+      }
+    ],
+    "coupling": [
+      {
+        "subsystem": "energy",
+        "gain": 0.3
+      }
+    ],
+    "scale": {
+      "dist": "pareto",
+      "alpha": 1.8,
+      "xmin": 0.1,
+      "cap": 1.0
+    },
+    "effects": [
+      {
+        "var": "world.tension",
+        "gain": 0.5
+      }
+    ],
+    "warning": 1,
+    "evidence": "D"
+  },
+  {
+    "id": "e_disaster",
+    "name": "天災",
+    "subsystem": "world",
+    "scope": "country",
+    "base_rate": 0.03,
+    "drivers": [
+      {
+        "var": "world.climate_stress",
+        "gain": 2.0
+      }
+    ],
+    "scale": {
+      "dist": "pareto",
+      "alpha": 1.8,
+      "xmin": 0.1,
+      "cap": 1.0
+    },
+    "effects": [
+      {
+        "var": "industry.output",
+        "gain": -0.3
+      },
+      {
+        "var": "energy.fuel_stock",
+        "gain": -0.3
+      }
+    ],
+    "warning": 0,
+    "evidence": "D"
+  }
+]

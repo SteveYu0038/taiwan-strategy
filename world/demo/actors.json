@@ -1,0 +1,44 @@
+[
+  {
+    "id": "A",
+    "name": "甲國",
+    "detail": "high",
+    "control": "player",
+    "goals": {
+      "politics.support": 1.0,
+      "security.safety": 0.8,
+      "industry.output": 0.5
+    },
+    "obs_noise": 0.05,
+    "belief_rate": 0.3,
+    "learn_rate": 0.1
+  },
+  {
+    "id": "B",
+    "name": "乙國",
+    "detail": "high",
+    "control": "system",
+    "goals": {
+      "politics.support": 1.0,
+      "security.safety": 0.8,
+      "industry.output": 0.5
+    },
+    "obs_noise": 0.05,
+    "belief_rate": 0.3,
+    "learn_rate": 0.1
+  },
+  {
+    "id": "C",
+    "name": "丙國",
+    "detail": "low",
+    "control": "system",
+    "goals": {
+      "politics.support": 1.0,
+      "security.safety": 0.8,
+      "industry.output": 0.5
+    },
+    "obs_noise": 0.05,
+    "belief_rate": 0.3,
+    "learn_rate": 0.1
+  }
+]

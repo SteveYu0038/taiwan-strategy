@@ -1,0 +1,500 @@
+[
+  {
+    "id": "r_price_stock",
+    "from": "world.fuel_price",
+    "to": "energy.fuel_stock",
+    "sign": "-",
+    "combine": "add",
+    "gain": 0.3,
+    "shape": {
+      "type": "threshold",
+      "params": {
+        "theta": 0.1,
+        "steep": 20
+      }
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "燃料變貴，各國補庫存變慢",
+    "link": "broadcast"
+  },
+  {
+    "id": "r_reserve_stock",
+    "from": "energy.policy_reserve",
+    "to": "energy.fuel_stock",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.4,
+    "shape": {
+      "type": "diminishing",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "提高安全存量的政策"
+  },
+  {
+    "id": "r_stock_margin",
+    "from": "energy.fuel_stock",
+    "to": "energy.power_margin",
+    "sign": "-",
+    "combine": "add",
+    "gain": 0.5,
+    "shape": {
+      "type": "threshold",
+      "params": {
+        "theta": -0.2,
+        "steep": 20,
+        "below": true
+      }
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "存量跌破門檻後，供電吃緊"
+  },
+  {
+    "id": "r_gas_margin",
+    "from": "energy.policy_gas",
+    "to": "energy.power_margin",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.3,
+    "shape": {
+      "type": "diminishing",
+      "params": null
+    },
+    "delay": {
+      "type": "first_order",
+      "quarters": 2
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "擴建燃氣，兩季後見效"
+  },
+  {
+    "id": "r_nuclear_margin",
+    "from": "energy.policy_nuclear",
+    "to": "energy.power_margin",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.4,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "first_order",
+      "quarters": 8
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "核能延役，八季後見效"
+  },
+  {
+    "id": "r_shock_margin",
+    "from": "energy.supply_shock",
+    "to": "energy.power_margin",
+    "sign": "-",
+    "combine": "add",
+    "gain": 0.8,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "供應衝擊壓低備轉容量；存量低時影響放大",
+    "moderator": {
+      "var": "energy.fuel_stock",
+      "gain": -1.5
+    }
+  },
+  {
+    "id": "r_margin_output",
+    "from": "energy.power_margin",
+    "to": "industry.output",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.2,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "供電穩定，產業擴張"
+  },
+  {
+    "id": "r_price_offshore",
+    "from": "world.fuel_price",
+    "to": "industry.offshoring",
+    "sign": "+",
+    "combine": "add",
+    "gain": 1.0,
+    "shape": {
+      "type": "hysteresis",
+      "params": {
+        "up": 0.15,
+        "down": 0.05
+      }
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "燃料太貴時產業外移，價格回落也不馬上回來",
+    "link": "broadcast"
+  },
+  {
+    "id": "r_offshore_output",
+    "from": "industry.offshoring",
+    "to": "industry.output",
+    "sign": "-",
+    "combine": "add",
+    "gain": 0.15,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "外移使產出下降"
+  },
+  {
+    "id": "r_output_trust",
+    "from": "industry.output",
+    "to": "society.trust",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.1,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "first_order",
+      "quarters": 2
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "景氣好，信任慢慢累積"
+  },
+  {
+    "id": "r_trust_mobil",
+    "from": "society.trust",
+    "to": "society.mobilization",
+    "sign": "-",
+    "combine": "add",
+    "gain": 0.6,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "信任低時動員升高"
+  },
+  {
+    "id": "r_margin_support",
+    "from": "energy.power_margin",
+    "to": "politics.support",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.3,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "不缺電，支持上升"
+  },
+  {
+    "id": "r_trust_support",
+    "from": "society.trust",
+    "to": "politics.support",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.5,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "信任帶動支持"
+  },
+  {
+    "id": "r_policy_arms",
+    "from": "security.policy_arms",
+    "to": "security.arms",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.3,
+    "shape": {
+      "type": "diminishing",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "增加軍備"
+  },
+  {
+    "id": "r_arms_threat",
+    "from": "security.arms",
+    "to": "security.threat",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.8,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "high",
+    "source": [],
+    "explain": "他國的軍備被自己看成威脅",
+    "link": "network",
+    "network": "security"
+  },
+  {
+    "id": "r_arms_safety",
+    "from": "security.arms",
+    "to": "security.safety",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.5,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "自己的軍備提高安全感"
+  },
+  {
+    "id": "r_threat_safety",
+    "from": "security.threat",
+    "to": "security.safety",
+    "sign": "-",
+    "combine": "add",
+    "gain": 0.6,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "威脅降低安全感"
+  },
+  {
+    "id": "r_ally_safety",
+    "from": "security.arms",
+    "to": "security.safety",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.3,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "盟友的軍備只在危機時算數",
+    "link": "network",
+    "network": "alliance",
+    "condition": {
+      "var": "world.tension",
+      "op": ">",
+      "value": 0.5
+    }
+  },
+  {
+    "id": "r_threat_tension",
+    "from": "security.threat",
+    "to": "world.tension",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.3,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "各國的威脅感推高國際緊張",
+    "link": "aggregate"
+  },
+  {
+    "id": "r_dialogue_tension",
+    "from": "security.policy_dialogue",
+    "to": "world.tension",
+    "sign": "-",
+    "combine": "add",
+    "gain": 0.2,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "對話降低緊張",
+    "link": "aggregate"
+  },
+  {
+    "id": "r_sanction_output",
+    "from": "security.policy_sanction",
+    "to": "industry.output",
+    "sign": "-",
+    "combine": "add",
+    "gain": 0.3,
+    "shape": {
+      "type": "depreciating",
+      "params": {
+        "half": 0.5,
+        "recover": 0.1
+      }
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "經濟施壓傷害對方產出，越常用越沒效",
+    "link": "network",
+    "network": "trade"
+  },
+  {
+    "id": "r_tension_price",
+    "from": "world.tension",
+    "to": "world.fuel_price",
+    "sign": "+",
+    "combine": "multiply",
+    "gain": 0.5,
+    "shape": {
+      "type": "increasing",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "high",
+    "source": [],
+    "explain": "緊張推高燃料價格，危機時更劇烈",
+    "regime": {
+      "crisis": 1.5,
+      "conflict": 2.5
+    }
+  },
+  {
+    "id": "r_climate_price",
+    "from": "world.climate_stress",
+    "to": "world.fuel_price",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.2,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "氣候壓力推高燃料價格"
+  },
+  {
+    "id": "r_shock_cascade",
+    "from": "energy.supply_shock",
+    "to": "energy.supply_shock",
+    "sign": "+",
+    "combine": "add",
+    "gain": 0.5,
+    "shape": {
+      "type": "linear",
+      "params": null
+    },
+    "delay": {
+      "type": "none"
+    },
+    "evidence": "D",
+    "dispute": "low",
+    "source": [],
+    "explain": "供應衝擊沿能源流動傳給下游",
+    "link": "cascade",
+    "network": "energy",
+    "rounds": 2
+  }
+]

@@ -1,0 +1,27 @@
+[
+  {
+    "id": "s_base",
+    "name": "平穩開局",
+    "basis": "示意",
+    "init": {}
+  },
+  {
+    "id": "s_tense",
+    "name": "高張力開局",
+    "basis": "示意",
+    "init": {
+      "world.tension": 0.55
+    },
+    "estimated": [
+      "world.tension"
+    ]
+  },
+  {
+    "id": "s_short",
+    "name": "丙國缺料開局",
+    "basis": "示意",
+    "init": {
+      "energy.fuel_stock@C": 10
+    }
+  }
+]

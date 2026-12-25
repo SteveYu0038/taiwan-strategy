@@ -1,0 +1,18 @@
+{
+  "name": "earth-web",
+  "private": true,
+  "version": "0.0.1",
+  "description": "蕃薯的博弈｜畫面技術驗證原型（three.js 版），用完可丟棄",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --port 4173"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "vite": "8.4.6"
+  }
+}

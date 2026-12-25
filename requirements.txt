@@ -1,0 +1,4 @@
+numpy
+jsonschema
+pytest
+pillow  # 只有 tools/prepare_earth_textures.py 需要
