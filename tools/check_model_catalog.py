@@ -293,6 +293,9 @@ def check(root: Path, max_len: int = 6, limit: int = 20000) -> dict:
                 "via_moderator": any(a["edge"].get("role") == "moderator" for a in cycle),
                 "has_delay": bool(delays & {"quarters", "years"}),
                 "paths": sorted({a["edge"].get("path_id") for a in cycle}),
+                "signs": [a["sign"] for a in cycle],
+                "delays": [a["edge"].get("delay_class") for a in cycle],
+                "evidence": [a["edge"].get("evidence") for a in cycle],
             })
         return found
 

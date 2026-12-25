@@ -10,15 +10,15 @@
     { "id": "p_04", "where": "country", "trigger": { "var": "v_trade_03", "direction": 1 },
       "shocks": [ { "var": "v_trade_06", "direction": 1 } ] },
     { "id": "p_05", "where": "country", "trigger": { "var": "v_technology_05", "direction": 1 },
-      "shocks": [ { "var": "v_resources_04", "direction": 1 }, { "var": "vc_resources_11", "direction": 1 } ] },
+      "shocks": [ { "var": "v_resources_04", "direction": 1 }, { "var": "v_resources_11", "direction": 1 } ] },
     { "id": "p_06", "where": "country", "trigger": { "var": "v_industry_02", "direction": 1 },
       "shocks": [ { "var": "v_industry_08", "direction": -1 } ] },
     { "id": "p_07", "where": "country", "trigger": { "var": "v_politics_05", "direction": -1 },
-      "shocks": [ { "var": "v_politics_02", "direction": 1 }, { "var": "vc_politics_12", "direction": -1 } ] },
+      "shocks": [ { "var": "v_politics_02", "direction": 1 }, { "var": "v_politics_12", "direction": -1 } ] },
     { "id": "p_08", "where": "country", "trigger": { "var": "v_international_07", "direction": 1 },
       "shocks": [ { "var": "v_international_09", "direction": 1 }, { "var": "v_military_04", "direction": -1 } ] },
     { "id": "p_09", "where": "country", "trigger": { "var": "v_climate_03", "direction": 1 },
-      "shocks": [ { "var": "v_climate_07", "direction": 1 }, { "var": "v_climate_09", "direction": -1 }, { "var": "vc_energy_11", "direction": 1 } ] },
+      "shocks": [ { "var": "v_climate_07", "direction": 1 }, { "var": "v_climate_09", "direction": -1 }, { "var": "v_energy_11", "direction": 1 } ] },
     { "id": "p_10", "where": "pair", "trigger": null,
       "shocks": [ { "var": "v_international_02", "direction": -1 } ] }
   ]
