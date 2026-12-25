@@ -1,12 +1,24 @@
 """檢查世界系統模型的結構化資料（目錄與因果圖層級），不需要任何模型數值。
 
 用法：
-    python tools/check_model_catalog.py <資料夾> [--json 報告.json]
+    python tools/check_model_catalog.py <資料夾> [--json 報告.json] [--max-len 6]
 
 資料夾需含 model/variables.json、model/relations.json，以及（若已拆解）
 model/edges.json、model/candidate_variables.json。
 
-這是驗證用工具：只讀取、不修改資料。節點以「變數加組成」為單位。
+這是驗證用工具：只讀取、不修改資料。
+
+讀法（與世界系統模型工作串 2026-12-25 對齊的提案）：
+- 端點是「變數、組成、對象」。對象 who：每國變數用 self、other、third；
+  每對國家變數用 self_to_other 這類寫法，對稱的用 pair。世界變數不看 who。
+- 組成 component：「*」表示逐組成對應，null 表示總量。組成合計為整體的變數
+  （components_type 為 partition）在找迴路時視為一個節點；各自獨立的量（group）
+  則每個組成是一個節點。
+- same_as 標示的變數視為同一個。
+- 找迴路時把每條邊展開到兩個國家（甲、乙）上，才能看出「一方擴軍、對方跟進」
+  這類跨國迴路。涉及第三國的邊不納入迴路分析。
+- 調節邊的 sign：+ 放大、- 減弱被調節的邊；它對終點的作用方向是兩者相乘，
+  前提是被調節邊的起點為正值（指標用 0 到 1 的刻度）。
 """
 from __future__ import annotations
 
@@ -19,10 +31,16 @@ from pathlib import Path
 SIGNS = {"+": 1, "-": -1}
 ROLES = {"direct", "moderator"}
 DELAYS = {"same_quarter", "quarters", "years"}
-SHAPES = {"diminishing", "threshold", "increasing", "hysteresis", None}
+SHAPES = {"linear", "diminishing", "threshold", "increasing", "depreciating", "hysteresis", None}
 STRENGTHS = {"weak", "medium", "strong", None}
 KINDS = {"stock", "flow", "aux", "policy", "exog"}
 TIERS = {"fast", "mid", "slow"}
+AGGS = {"sum", "mean", "max", "weighted", None}
+PARTIES = ("self", "other", "third")
+COUNTRY_WHO = set(PARTIES)
+PAIR_DIRECTED_WHO = {f"{a}_to_{b}" for a in PARTIES for b in PARTIES if a != b}
+PAIR_SYMMETRIC_WHO = {"pair", "pair_self_third", "pair_other_third"}
+SLOT_NAME = {"A": "甲國", "B": "乙國", "A>B": "甲對乙", "B>A": "乙對甲", "A|B": "甲乙之間", "W": ""}
 
 
 def load(path: Path) -> list[dict]:
@@ -38,33 +56,26 @@ def load(path: Path) -> list[dict]:
     return data
 
 
-def node(end: dict | None) -> tuple[str, str | None] | None:
-    return None if end is None else (end.get("var"), end.get("component"))
-
-
-def label(n: tuple[str, str | None], names: dict[str, str]) -> str:
-    var, comp = n
-    return f"{names.get(var, var)}〔{comp}〕" if comp else names.get(var, var)
-
-
-def find_cycles(adj: dict, limit: int = 200) -> list[list]:
-    """列出所有基本迴路（圖很小，用深度優先即可）。每個迴路只從最小節點出發一次。"""
+def find_cycles(adj: dict, max_len: int, limit: int) -> tuple[list[list], bool]:
+    """列出長度不超過 max_len 的基本迴路。每個迴路只從排序最小的節點出發一次。"""
     order = {n: i for i, n in enumerate(sorted(adj, key=str))}
     cycles: list[list] = []
 
     def walk(start, cur, path, seen):
-        for nxt, edge in adj.get(cur, []):
+        for nxt, arc in adj.get(cur, ()):
+            if len(cycles) >= limit:
+                return
             if nxt == start:
-                cycles.append(path + [edge])
-            elif nxt not in seen and order.get(nxt, -1) > order[start] and len(cycles) < limit:
-                walk(start, nxt, path + [edge], seen | {nxt})
+                cycles.append(path + [arc])
+            elif nxt not in seen and order[nxt] > order[start] and len(path) + 1 < max_len:
+                walk(start, nxt, path + [arc], seen | {nxt})
 
     for start in order:
         walk(start, start, [], {start})
-    return cycles
+    return cycles, len(cycles) >= limit
 
 
-def check(root: Path) -> dict:
+def check(root: Path, max_len: int = 6, limit: int = 20000) -> dict:
     variables = load(root / "model/variables.json")
     candidates = load(root / "model/candidate_variables.json")
     relations = load(root / "model/relations.json")
@@ -73,25 +84,49 @@ def check(root: Path) -> dict:
     var_by_id = {v["id"]: v for v in variables}
     for c in candidates:
         var_by_id.setdefault(c["id"], {**c, "_candidate": True})
-    names = {k: v.get("name", k) for k, v in var_by_id.items()}
     edge_by_id = {e["id"]: e for e in edges}
     errors: list[str] = []
     warnings: list[str] = []
     notes: list[str] = []
 
+    # 同一個量的變數合併成一個代表代號
+    canon = {vid: vid for vid in var_by_id}
+
+    def root_of(vid):
+        while canon[vid] != vid:
+            vid = canon[vid]
+        return vid
+
+    for v in var_by_id.values():
+        other = v.get("same_as")
+        if not other:
+            continue
+        if other not in var_by_id:
+            errors.append(f"{v['id']}：same_as 指到不存在的變數 {other}")
+            continue
+        a, b = sorted((root_of(v["id"]), root_of(other)))
+        canon[b] = a
+    names = {k: v.get("name", k) for k, v in var_by_id.items()}
+
+    def comps_of(vid):
+        return var_by_id[vid].get("components") or []
+
     # 一、欄位與引用
+    third_edges: list[str] = []
     for e in edges:
         eid = e.get("id")
-        if e.get("sign") not in SIGNS:
-            errors.append(f"{eid}：sign 必須是 + 或 -")
-        if e.get("role") not in ROLES:
-            errors.append(f"{eid}：role 必須是 direct 或 moderator")
-        if e.get("delay_class") not in DELAYS:
-            errors.append(f"{eid}：delay_class 不在允許值內")
-        if e.get("shape_type") not in SHAPES:
-            errors.append(f"{eid}：shape_type 不在允許值內")
-        if e.get("strength_class") not in STRENGTHS:
-            errors.append(f"{eid}：strength_class 不在允許值內")
+        sign_ok = e.get("sign") in SIGNS or (e.get("sign") is None and e.get("sign_note"))
+        if not sign_ok:
+            errors.append(f"{eid}：sign 必須是 + 或 -（方向依對象而定時填 null 並寫 sign_note）")
+        elif e.get("sign") is None:
+            notes.append(f"{eid}：方向依對象而定，不計入迴路的增強或抑制判斷")
+        for field, allowed, text in (("role", ROLES, "role 必須是 direct 或 moderator"),
+                                     ("delay_class", DELAYS, "delay_class 不在允許值內"),
+                                     ("shape_type", SHAPES, "shape_type 不在允許值內"),
+                                     ("strength_class", STRENGTHS, "strength_class 不在允許值內"),
+                                     ("agg", AGGS, "agg 不在允許值內")):
+            if e.get(field) not in allowed:
+                errors.append(f"{eid}：{text}")
         if e.get("role") == "moderator":
             if e.get("moderates") not in edge_by_id:
                 errors.append(f"{eid}：moderates 指到不存在的邊")
@@ -100,26 +135,50 @@ def check(root: Path) -> dict:
         elif e.get("to") is None:
             errors.append(f"{eid}：direct 邊缺少 to")
         for side in ("from", "to"):
-            n = node(e.get(side))
-            if n is None:
+            end = e.get(side)
+            if end is None:
                 continue
-            var, comp = n
+            var, comp, who = end.get("var"), end.get("component"), end.get("who") or "self"
             v = var_by_id.get(var)
             if v is None:
                 errors.append(f"{eid}：{side} 的變數 {var} 不存在")
                 continue
-            comps = v.get("components") or []
-            if comp is not None and comp not in comps:
+            comps = comps_of(var)
+            if comp not in (None, "*") and comp not in comps:
                 errors.append(f"{eid}：{side} 的組成「{comp}」不在 {var} 的 components 內")
-            if comp is None and comps:
-                warnings.append(f"{eid}：{side} 指到結構型變數 {names[var]} 但沒有指定組成")
+            if comp == "*" and not comps:
+                errors.append(f"{eid}：{side} 寫了「*」但 {var} 沒有 components")
+            if comp is None and comps and v.get("components_type") == "group":
+                warnings.append(f"{eid}：{side} 指到 {names[var]}（各組成是獨立的量）但沒有指定組成")
+            if comps and v.get("components_type") not in ("partition", "group"):
+                warnings.append(f"{var}：有 components 但未填 components_type")
             if v.get("kind") not in KINDS:
                 warnings.append(f"{eid}：{side} 的變數 {var} 尚未填 kind")
+            scope = v.get("scope")
+            if scope == "country" and who not in COUNTRY_WHO:
+                errors.append(f"{eid}：{side} 是每國變數，who 應為 self、other 或 third（目前是 {who}）")
+            elif scope == "pair":
+                directed = v.get("pair_direction") == "directed"
+                if who not in PAIR_DIRECTED_WHO | PAIR_SYMMETRIC_WHO:
+                    errors.append(f"{eid}：{side} 是每對國家變數，who 寫法不正確（目前是 {who}）")
+                elif directed and who in PAIR_SYMMETRIC_WHO:
+                    warnings.append(f"{eid}：{side} 的 {names[var]} 有方向性，卻寫成 {who}，未指明誰對誰")
+                elif not directed and who in PAIR_DIRECTED_WHO:
+                    warnings.append(f"{eid}：{side} 的 {names[var]} 是對稱的，who 應寫 pair")
+            if "third" in who:
+                third_edges.append(eid)
+        if e.get("role") == "direct" and e.get("from") and e.get("to"):
+            fc, tc = e["from"].get("component"), e["to"].get("component")
+            fv, tv = e["from"].get("var"), e["to"].get("var")
+            if fc == "*" and tc == "*" and fv in var_by_id and tv in var_by_id and comps_of(fv) != comps_of(tv):
+                errors.append(f"{eid}：兩端都寫「*」但兩個變數的 components 不相同，無法逐組成對應")
         if e.get("shape_type") in ("threshold", "hysteresis") and not e.get("threshold_side"):
             notes.append(f"{eid}：門檻形狀未標示在門檻哪一側生效（threshold_side）")
+    third_edges = sorted(set(third_edges))
 
     # 二、路徑與邊的一致性
     with_edges = [r for r in relations if r.get("edges")]
+    unsplit = [r["id"] for r in relations if not r.get("edges")]
     for r in with_edges:
         steps = []
         for eid in r["edges"]:
@@ -132,72 +191,128 @@ def check(root: Path) -> dict:
                 steps.append(e.get("step"))
         if sorted(steps) != list(range(1, len(steps) + 1)):
             warnings.append(f"{r['id']}：step 不是從 1 開始的連續編號")
-
-    # 三、範圍跨越與流向政策變數的邊
-    scope_cross = Counter()
-    into_policy = []
     for e in edges:
-        f, t = node(e.get("from")), node(e.get("to"))
-        if f and t and f[0] in var_by_id and t[0] in var_by_id:
-            fs, ts = var_by_id[f[0]].get("scope"), var_by_id[t[0]].get("scope")
-            if fs != ts:
-                scope_cross[f"{fs}→{ts}"] += 1
-                if ts == "world" and not e.get("agg"):
-                    notes.append(f"{e['id']}：各國變數匯總成世界變數，未標示匯總方式（agg）")
-            if var_by_id[t[0]].get("kind") == "policy":
-                into_policy.append(e["id"])
-            if f[0] == t[0]:
-                notes.append(f"{e['id']}：同一變數內兩個組成之間的邊（{label(f, names)} → {label(t, names)}）")
+        if e.get("path_id") not in {r["id"] for r in relations}:
+            errors.append(f"{e['id']}：path_id 指到不存在的路徑")
 
-    # 四、迴路與正負性（direct 邊；另列出含調節的迴路）
-    adj = defaultdict(list)
-    adj_mod = defaultdict(list)
+    # 三、範圍跨越、需要匯總卻未標示方式的邊、流向政策變數的邊
+    scope_cross: Counter = Counter()
+    into_policy: list[str] = []
+    agg_missing: list[str] = []
     for e in edges:
-        f, t = node(e.get("from")), node(e.get("to"))
-        if e.get("role") == "direct" and f and t:
-            adj[f].append((t, e))
-            adj_mod[f].append((t, e))
-        elif e.get("role") == "moderator" and f and e.get("moderates") in edge_by_id:
-            target = node(edge_by_id[e["moderates"]].get("to"))
-            if target:
-                adj_mod[f].append((target, e))
-    for a in (adj, adj_mod):
-        for targets in list(a.values()):
-            for t, _ in targets:
-                a.setdefault(t, [])
+        f, t = e.get("from"), e.get("to")
+        if not (f and t and f.get("var") in var_by_id and t.get("var") in var_by_id):
+            continue
+        fv, tv = var_by_id[f["var"]], var_by_id[t["var"]]
+        fs, ts = fv.get("scope"), tv.get("scope")
+        if fs != ts:
+            scope_cross[f"{fs}→{ts}"] += 1
+        fw, tw = f.get("who") or "self", t.get("who") or "self"
+        many_to_one = (ts == "world" and fs != "world") or (ts == "country" and tw == "self" and fw != "self" and fs != "world")
+        if many_to_one and not e.get("agg"):
+            agg_missing.append(e["id"])
+        if tv.get("kind") == "policy":
+            into_policy.append(e["id"])
 
-    def describe(cycle):
-        polarity = 1
-        for e in cycle:
-            polarity *= SIGNS.get(e.get("sign"), 1)
-        has_mod = any(e.get("role") == "moderator" for e in cycle)
-        delays = Counter(e.get("delay_class") for e in cycle)
-        return {
-            "edges": [e["id"] for e in cycle],
-            "nodes": [label(node(e["from"]), names) for e in cycle],
-            "type": "增強" if polarity > 0 else "抑制",
-            "via_moderator": has_mod,
-            "has_delay": bool(delays.get("quarters") or delays.get("years")),
-        }
+    # 四、展開到兩個國家後找迴路
+    def slot(vid: str, who: str, s: str, o: str) -> str | None:
+        scope = var_by_id[vid].get("scope")
+        if scope == "world":
+            return "W"
+        if "third" in who:
+            return None
+        if scope == "country":
+            return {"self": s, "other": o}.get(who)
+        if var_by_id[vid].get("pair_direction") != "directed" or who in PAIR_SYMMETRIC_WHO:
+            return "A|B"
+        return {"self_to_other": f"{s}>{o}", "other_to_self": f"{o}>{s}"}.get(who)
 
-    loops = [describe(c) for c in find_cycles(adj)]
-    seen = {tuple(sorted(l["edges"])) for l in loops}
-    loops += [d for d in (describe(c) for c in find_cycles(adj_mod)) if tuple(sorted(d["edges"])) not in seen]
+    def nodes_of(end: dict, s: str, o: str) -> list[tuple]:
+        vid = end.get("var")
+        if vid not in var_by_id:
+            return []
+        sl = slot(vid, end.get("who") or "self", s, o)
+        if sl is None:
+            return []
+        comps, comp = comps_of(vid), end.get("component")
+        if not comps or var_by_id[vid].get("components_type") != "group":
+            return [(root_of(vid), None, sl)]  # 合計為整體的變數視為一個節點
+        return [(root_of(vid), c, sl) for c in (comps if comp in (None, "*") else [comp])]
 
-    # 五、已拆解的子系統裡，沒有被任何邊用到的變數
-    touched = defaultdict(lambda: [0, 0])  # 變數 → [流入數, 流出數]
+    def arcs(e: dict, s: str, o: str, to_end: dict) -> list[tuple]:
+        fn, tn = nodes_of(e["from"], s, o), nodes_of(to_end, s, o)
+        if e["from"].get("component") == "*" and to_end.get("component") == "*" and len(fn) == len(tn):
+            return list(zip(fn, tn))
+        return [(a, b) for a in fn for b in tn]
+
+    adj: dict = defaultdict(list)
     for e in edges:
-        f, t = node(e.get("from")), node(e.get("to"))
-        if f:
-            touched[f[0]][1] += 1
-        if t:
-            touched[t[0]][0] += 1
+        if not e.get("from") or e["id"] in third_edges:
+            continue
+        target_edge = e if e.get("role") == "direct" else edge_by_id.get(e.get("moderates"))
+        if not target_edge or not target_edge.get("to") or target_edge["id"] in third_edges:
+            continue
+        sign = SIGNS.get(e.get("sign"))
+        if e.get("role") == "moderator" and sign is not None:
+            base = SIGNS.get(target_edge.get("sign"))
+            sign = None if base is None else sign * base
+        for s, o in (("A", "B"), ("B", "A")):
+            for a, b in arcs(e, s, o, target_edge["to"]):
+                adj[a].append((b, {"edge": e, "orient": s, "from": a, "sign": sign}))
+    for targets in list(adj.values()):
+        for b, _ in targets:
+            adj.setdefault(b, [])
+
+    def show(n: tuple) -> str:
+        vid, comp, sl = n
+        text = names.get(vid, vid) + (f"〔{comp}〕" if comp else "")
+        return f"{SLOT_NAME[sl]}的{text}" if SLOT_NAME[sl] else text
+
+    raw_cycles, truncated = find_cycles(adj, max_len, limit)
+    flip = {"A": "B", "B": "A"}
+    seen_keys: set = set()
+    loops: list[dict] = []
+    for cycle in raw_cycles:
+        key_a = tuple(sorted((a["edge"]["id"], a["orient"], str(a["from"][1])) for a in cycle))
+        key_b = tuple(sorted((a["edge"]["id"], flip[a["orient"]], str(a["from"][1])) for a in cycle))
+        key = min(key_a, key_b)
+        if key in seen_keys:
+            continue
+        seen_keys.add(key)
+        signs = [a["sign"] for a in cycle]
+        polarity = None if None in signs else (1 if signs.count(-1) % 2 == 0 else -1)
+        slots = {a["from"][2] for a in cycle}
+        delays = {a["edge"].get("delay_class") for a in cycle}
+        loops.append({
+            "edges": [a["edge"]["id"] for a in cycle],
+            "nodes": [show(a["from"]) for a in cycle],
+            "type": {1: "增強", -1: "抑制", None: "方向不定"}[polarity],
+            "scope": "跨國" if len(slots - {"W"}) > 1 else "單一國家",
+            "via_moderator": any(a["edge"].get("role") == "moderator" for a in cycle),
+            "has_delay": bool(delays & {"quarters", "years"}),
+            "paths": sorted({a["edge"].get("path_id") for a in cycle}),
+        })
+    # 只有一條邊就回到自己的，不是迴路：可能是整體內各組成互相排擠，或變數對自身成長的調節
+    self_effects = sorted({l["edges"][0] for l in loops if len(l["edges"]) == 1})
+    loops = [l for l in loops if len(l["edges"]) > 1]
+    loops.sort(key=lambda l: (len(l["edges"]), l["via_moderator"], l["edges"]))
+
+    # 五、已拆解的子系統裡，沒有被任何邊用到的變數（same_as 的變數合併計算）
+    touched: dict = defaultdict(lambda: [0, 0])  # 代表代號 → [流入數, 流出數]
+    for e in edges:
+        f, t = e.get("from"), e.get("to")
+        if f and f.get("var") in canon:
+            touched[root_of(f["var"])][1] += 1
+        if t and t.get("var") in canon:
+            touched[root_of(t["var"])][0] += 1
+        if e.get("role") == "moderator" and e.get("moderates") in edge_by_id:
+            pass  # 調節邊只算起點的流出
     done_subsystems = {r["subsystem"] for r in with_edges}
     isolated, no_in, no_out = [], [], []
     for v in variables:
         if v.get("subsystem") not in done_subsystems:
             continue
-        ins, outs = touched.get(v["id"], [0, 0])
+        ins, outs = touched.get(root_of(v["id"]), [0, 0])
         if not ins and not outs:
             isolated.append(f"{v['id']} {v['name']}")
         elif not ins and v.get("kind") not in ("policy", "exog"):
@@ -206,22 +321,27 @@ def check(root: Path) -> dict:
             no_out.append(f"{v['id']} {v['name']}")
 
     # 六、成熟度
-    n_edges = len(edges)
     maturity = {
         "variables": len(variables),
         "candidate_variables": len(candidates),
         "variables_with_kind_and_tier": sum(1 for v in variables if v.get("kind") in KINDS and v.get("tier") in TIERS),
         "relations": len(relations),
         "relations_split_into_edges": len(with_edges),
-        "edges": n_edges,
+        "relations_not_split": unsplit,
+        "edges": len(edges),
+        "edges_moderator": sum(1 for e in edges if e.get("role") == "moderator"),
         "edges_with_strength_class": sum(1 for e in edges if e.get("strength_class")),
         "edges_with_dispute": sum(1 for e in edges if e.get("dispute")),
         "subsystems_split": sorted(done_subsystems),
     }
+    loop_summary = Counter((l["scope"], l["type"], "經由調節" if l["via_moderator"] else "直接") for l in loops)
     return {
-        "maturity": maturity, "errors": errors, "warnings": warnings, "notes": notes,
+        "maturity": maturity, "errors": errors, "warnings": sorted(set(warnings)), "notes": notes,
         "scope_crossings": dict(scope_cross), "edges_into_policy_variables": into_policy,
-        "loops": loops, "isolated_variables": isolated,
+        "aggregation_unspecified": agg_missing, "third_country_edges": third_edges,
+        "loop_search": {"max_len": max_len, "truncated": truncated, "count": len(loops),
+                        "summary": {"、".join(k): n for k, n in sorted(loop_summary.items())}},
+        "loops": loops, "self_effects": self_effects, "isolated_variables": isolated,
         "variables_without_inflow": no_in, "variables_without_outflow": no_out,
     }
 
@@ -230,26 +350,38 @@ def main() -> int:
     parser = argparse.ArgumentParser(description="檢查世界系統模型結構化資料的目錄與因果圖")
     parser.add_argument("root", type=Path)
     parser.add_argument("--json", type=Path, default=None, help="另存完整報告")
+    parser.add_argument("--max-len", type=int, default=6, help="迴路最多經過幾條邊（預設 6）")
+    parser.add_argument("--show", type=int, default=25, help="畫面上列出幾個迴路（預設 25，由短到長）")
     args = parser.parse_args()
-    report = check(args.root)
+    report = check(args.root, max_len=args.max_len)
     if args.json:
         args.json.write_text(json.dumps(report, ensure_ascii=False, indent=2), encoding="utf-8")
     m = report["maturity"]
     print(f"變數 {m['variables']}（另有候選 {m['candidate_variables']}），已填 kind 與 tier：{m['variables_with_kind_and_tier']}")
-    print(f"因果路徑 {m['relations']}，已拆成邊：{m['relations_split_into_edges']}；邊 {m['edges']}，"
-          f"有強度等級：{m['edges_with_strength_class']}，有爭議程度：{m['edges_with_dispute']}")
-    print(f"已拆解的子系統：{'、'.join(m['subsystems_split']) or '無'}")
+    print(f"因果路徑 {m['relations']}，已拆成邊：{m['relations_split_into_edges']}，未拆：{len(m['relations_not_split'])}")
+    print(f"邊 {m['edges']}（調節 {m['edges_moderator']}），有強度等級：{m['edges_with_strength_class']}，"
+          f"有爭議程度：{m['edges_with_dispute']}")
+    print(f"已拆解的子系統（{len(m['subsystems_split'])}）：{'、'.join(m['subsystems_split']) or '無'}")
     for title, key in (("錯誤", "errors"), ("警告", "warnings"), ("提醒", "notes")):
         print(f"\n{title}（{len(report[key])}）")
-        for line in report[key]:
+        for line in report[key][:40]:
             print("  -", line)
+        if len(report[key]) > 40:
+            print(f"  （其餘 {len(report[key]) - 40} 筆見 --json 報告）")
     print(f"\n範圍跨越：{report['scope_crossings']}")
-    print(f"流向政策變數的邊：{report['edges_into_policy_variables']}")
-    print(f"\n迴路（{len(report['loops'])}）")
-    for loop in report["loops"]:
-        tag = "（經由調節）" if loop["via_moderator"] else ""
+    print(f"流向政策變數的邊：{len(report['edges_into_policy_variables'])} 條")
+    print(f"需要匯總但未標示 agg 的邊：{len(report['aggregation_unspecified'])} 條")
+    print(f"涉及第三國、未納入迴路分析的邊：{len(report['third_country_edges'])} 條")
+    print(f"作用回到同一個變數的邊（組成之間的排擠或自我調節，不算迴路）：{len(report['self_effects'])} 條")
+    search = report["loop_search"]
+    cut = "（已達上限，未列完）" if search["truncated"] else ""
+    print(f"\n迴路：{search['count']} 個（展開到兩個國家，最多 {search['max_len']} 條邊）{cut}")
+    for kind, count in search["summary"].items():
+        print(f"  {kind}：{count}")
+    for loop in report["loops"][:args.show]:
+        tag = "，經由調節" if loop["via_moderator"] else ""
         delay = "，含延遲" if loop["has_delay"] else ""
-        print(f"  - {loop['type']}迴路{tag}{delay}：{' → '.join(loop['nodes'])} → 回到起點")
+        print(f"  - {loop['scope']}{loop['type']}迴路{tag}{delay}：{' → '.join(loop['nodes'])} → 回到起點")
     for title, key in (("沒有任何邊用到的變數", "isolated_variables"),
                        ("沒有流入邊的變數（非政策、非外生）", "variables_without_inflow"),
                        ("沒有流出邊的變數", "variables_without_outflow")):
